@@ -149,4 +149,19 @@
 </main>
 <footer><a class="brand" href="#top"><img src="orbit.svg" alt="">LiveDot</a><a href="#demo">Live demo</a><a href="#install">Installation</a><a href="#faq">FAQ</a><a href="#download">Download</a></footer>
 <script src="demo.js?v=faq2"></script>
-</body></html>
+<script>
+  (() => {
+    const endpoint = "/.netlify/functions/download-count";
+    const actions = document.getElementById("download");
+    if (!actions) return;
+    const label = document.createElement("p");
+    label.hidden = true;
+    label.setAttribute("aria-live", "polite");
+    actions.insertAdjacentElement("afterend", label);
+    const show = data => { if (Number.isSafeInteger(data.count) && data.count >= 0) { label.textContent = data.count.toLocaleString() + " download clicks"; label.hidden = false; } };
+    const update = options => fetch(endpoint, options).then(r => { if (!r.ok) throw new Error("Counter unavailable"); return r.json(); }).then(show).catch(() => {});
+    update();
+    actions.querySelectorAll('a[download$=".zip"]').forEach(a => a.addEventListener("click", () => update({ method: "POST", keepalive: true })));
+  })();
+  
+</script></body></html>
