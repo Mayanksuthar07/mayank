@@ -3,6 +3,24 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 const island = $('#island'), tip = $('#tip'), reduced = matchMedia('(prefers-reduced-motion:reduce)');
 const icon = name => '<svg class="icon '+name+'" aria-hidden="true"><use href="#i-'+name+'"/></svg>';
 const times = n => Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+// Native details stay readable even when scripts or animations are unavailable.
+const questions = $$('#faq-list details'), faqToggle = $('#faq-toggle');
+function syncFAQ(){
+  const all = questions.every(row=>row.open);
+  faqToggle.textContent=all?'Hide all answers':'Show all answers';
+  faqToggle.setAttribute('aria-expanded',String(all));
+}
+faqToggle.addEventListener('click',()=>{
+  const open = !questions.every(row=>row.open);
+  questions.forEach(row=>row.open=open);
+  syncFAQ();
+});
+questions.forEach(row=>row.addEventListener('toggle',syncFAQ));
+$$('a[href="#faq"]').forEach(link=>link.addEventListener('click',()=>{
+  if(!questions.some(row=>row.open)) questions[0].open=true;
+}));
+syncFAQ();
+faqToggle.hidden=false;
 const tunes = [
   ['Afterglow','Luna Vale',217,'afterglow.webp','none'],
   ['Polar Lights','Atlas North',194,'aurora.webp','none'],
@@ -46,7 +64,16 @@ function change(step){
   $('#total').textContent=times(duration); pos=0;
   for(const img of $$('#art,.mini img')){img.src=src; img.style.filter=filter}
   $('#art').alt=song+' cover';
-  if(!reduced.matches && motion!=='off') $('#art').animate([{opacity:.3,transform:'scale(.9)'},{opacity:1,transform:'none'}],{duration:motion==='quick'?120:300});
+  if(!reduced.matches && motion!=='off'){
+    const duration=motion==='quick'?130:340;
+    $('#art').animate?.([
+      {opacity:.35,transform:'translateX('+step*15+'px) rotate('+step*5+'deg) scale(.86)'},
+      {opacity:1,transform:'none'}
+    ],{duration,easing:'cubic-bezier(.2,.88,.22,1.18)'});
+    for(const el of $$('#song,#artist')) el.animate?.([
+      {opacity:.4,transform:'translateX('+step*14+'px)'},{opacity:1,transform:'none'}
+    ],{duration,easing:'ease-out'});
+  }
   favorite();sync();
 }
 function expand(isOpen){
@@ -72,7 +99,27 @@ $$('[data-view]').forEach(b=>b.onclick=()=>displayPanel(b.closest('.bar')&&view=
 $('.wall').addEventListener('click',e=>{if(!e.target.closest('#island,.dock'))expand(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape' && $('#demo').contains(document.activeElement))collapse({detail:0})});
 $('#prev').onclick=()=>change(-1); $('#next').onclick=()=>change(1);
-$('#heart').onclick=()=>{if(favorites.has(track))favorites.delete(track);else favorites.add(track);favorite()};
+function celebrate(){
+  const heart=$('#heart');
+  if(reduced.matches || motion==='off' || !heart.animate)return;
+  heart.querySelectorAll('.spark').forEach(dot=>dot.remove());
+  for(let i=0;i<8;i++){
+    const spark=document.createElement('i'),angle=i*Math.PI/4,radius=i%2===0?28:23;
+    spark.className='spark';
+    spark.setAttribute('aria-hidden','true');
+    heart.append(spark);
+    const flight=spark.animate([
+      {opacity:1,transform:'translate(-50%,-50%) scale(.8)'},
+      {opacity:0,transform:'translate(calc(-50% + '+Math.cos(angle)*radius+'px),calc(-50% + '+Math.sin(angle)*radius+'px)) scale(.2)'}
+    ],{duration:motion==='quick'?230:470,easing:'ease-out'});
+    flight.onfinish=flight.oncancel=()=>spark.remove();
+  }
+}
+$('#heart').onclick=()=>{
+  if(favorites.has(track))favorites.delete(track);
+  else {favorites.add(track);celebrate()}
+  favorite();
+};
 $('#progress').oninput=e=>{pos=+e.target.value;sync()};
 $('#play').onclick=()=>{
   playing=!playing;
@@ -81,7 +128,40 @@ $('#play').onclick=()=>{
   $('#play').setAttribute('aria-label',playing?'Pause':'Play');
 };
 sync();
-new IntersectionObserver(entries=>{active=entries[0].isIntersecting;document.body.classList.toggle('sleep',!active)}).observe($('#demo'));
+if(typeof IntersectionObserver==='function'){
+  const visibility=new IntersectionObserver(entries=>{
+    for(const entry of entries){
+      if(entry.target===island.closest('#demo')){
+        active=entry.isIntersecting;
+        document.body.classList.toggle('sleep',!active);
+      }else if(entry.target===$('.sky')){
+        document.body.classList.toggle('sky-away',!entry.isIntersecting);
+      }else if(entry.isIntersecting){
+        entry.target.classList.add('in-frame');
+        visibility.unobserve(entry.target);
+      }
+    }
+  });
+  [$('#demo'),$('.sky'),$('#install')].forEach(el=>visibility.observe(el));
+}
+// Move one translucent layer at most once per frame, with no idle render loop.
+if(matchMedia('(hover:hover) and (pointer:fine)').matches){
+  const sky=$('.sky'),halo=$('#starlight');
+  let frame=0, x=0, y=0;
+  document.addEventListener('pointermove',event=>{
+    if(reduced.matches || event.pointerType==='touch' || event.pageY>900){
+      sky.classList.remove('lit');return;
+    }
+    x=event.pageX;y=event.pageY;
+    sky.classList.add('lit');
+    if(!frame)frame=requestAnimationFrame(()=>{
+      halo.style.transform='translate3d('+x+'px,'+y+'px,0)';
+      frame=0;
+    });
+  },{passive:true});
+  document.documentElement.addEventListener('pointerleave',()=>sky.classList.remove('lit'));
+  reduced.addEventListener?.('change',()=>sky.classList.remove('lit'));
+}
 setInterval(()=>{
   if(!playing||document.hidden||!active||view!=='music'||$('.full').hidden)return;
   if(++pos>=tunes[track][2]) change(1);else sync();

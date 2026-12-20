@@ -13,7 +13,10 @@ svg.icon{display:inline-block;width:1.25em;height:1.25em;stroke:currentColor;str
 .brand:hover img{transform:rotate(-16deg) scale(1.1)}
 .sky{position:absolute;width:100%;height:900px;overflow:hidden;pointer-events:none;z-index:-1;background:radial-gradient(ellipse 69% 47% at 50% 64%,#16615142,transparent),radial-gradient(ellipse 40% 55% at 49% 27%,#10332c30,transparent)}
 #stars{position:absolute;inset:0;mask-image:radial-gradient(ellipse 27% 25% at 50% 28%,transparent 10%,black)}
-#stars i{position:absolute;border-radius:50%;background:#c8fff5;box-shadow:0 0 5px #85ffe8;animation:glint 4s ease-in-out infinite alternate}
+#stars i{position:absolute;border-radius:50%;background:#c8fff5;box-shadow:0 0 5px #85ffe8;opacity:.4}
+#stars i:nth-child(3n){animation:glint 4s ease-in-out infinite alternate}
+#starlight{position:absolute;left:-240px;top:-240px;width:480px;height:480px;background:radial-gradient(circle,#60ffda20 0%,#51f6bc0a 42%,transparent 70%);opacity:0;transition:opacity .45s,transform .38s cubic-bezier(.18,.62,.2,1)}
+.sky.lit #starlight{opacity:1}
 @keyframes glint{0%{opacity:.08}to{opacity:.68}}
 .trail{position:absolute;top:9%;left:26%;height:1px;width:120px;opacity:0;background:linear-gradient(90deg,#dffff8,transparent);transform:rotate(-36deg);animation:shoot 13s linear infinite 1.8s}
 .trail.second{left:96%;top:18%;animation-delay:8s}
@@ -147,13 +150,28 @@ li:last-child{padding-bottom:0}
 li::marker{color:var(--accent);font-weight:550}
 code{font-family:ui-monospace,monospace;background:#ffffff10;border-radius:5px;font-size:.91em;padding:2px 5px}
 .note{font-size:.9375rem;border-left:2px solid #8bb7a96b;padding-left:16px}
+.faqs{align-items:start}
+.faq-heading h2{font-size:clamp(2.1rem,3.6vw,3rem);text-wrap:balance}
+#faq-toggle{font-size:.94rem;min-height:42px;border-radius:24px;margin-top:24px;border:1px solid #9effe244;color:var(--accent);padding:8px 18px;background:#78ffda0a}
+#faq-toggle:hover{background:#78ffda19}
+#faq-list{min-width:0}
 details{border-bottom:1px solid var(--line)}
-summary{display:flex;align-items:center;justify-content:space-between;gap:20px;list-style:none;padding:22px 0;cursor:pointer;font-size:1.09rem;font-weight:500}
-details:first-child summary{padding-top:10px}
+summary{display:flex;align-items:center;justify-content:space-between;gap:20px;list-style:none;padding:21px 0;cursor:pointer;font-size:1.09rem;font-weight:550;transition:color .2s ease}
+details:first-child summary{padding-top:8px}
 summary::-webkit-details-marker{display:none}
-summary svg{color:var(--accent);transition:transform .2s}
-details[open] svg{transform:rotate(45deg)}
-details p{padding:0 25px 22px 0;animation:enter .26s ease-out}
+summary:hover,details[open] summary{color:var(--accent)}
+.sign{width:26px;height:26px;flex:none;display:grid;place-items:center;color:var(--accent);background:#77f4d012;border-radius:50%;transition:background .3s}
+.sign:before,.sign:after{grid-area:1/1;content:"";width:12px;height:2px;border-radius:2px;background:currentColor;transition:transform .26s ease}
+.sign:after{transform:rotate(90deg)}
+details[open] .sign{background:#77f4d023}
+details[open] .sign:after{transform:rotate(0)}
+.faqs details p{color:#c7d5d2;padding:0 28px 22px 0;overflow-wrap:anywhere}
+.faqs details a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+@supports (interpolate-size:allow-keywords) and selector(details::details-content){
+  #faq-list{interpolate-size:allow-keywords}
+  details::details-content{height:0;overflow:clip;transition:height .3s cubic-bezier(.25,.75,.2,1),content-visibility .3s allow-discrete}
+  details[open]::details-content{height:auto}
+}
 footer{padding:40px 0 60px;border-top:1px solid var(--line);gap:28px}
 footer .brand{margin-right:auto}
 @media(max-width:1100px){
@@ -172,7 +190,8 @@ footer .brand{margin-right:auto}
   :root{--wide:91vw}
   header{height:74px}.brand{font-size:1.34rem;gap:6px}.brand img{width:34px}
   .get{font-size:.88rem;padding:7px 14px}
-  nav{display:none}
+  nav{position:static;transform:none;margin-left:auto;margin-right:16px}
+  nav a:not([href="#faq"]){display:none}
   .intro{padding-top:41px}
   h1{font-size:10.3vw}
   .intro p{font-size:1.04rem;margin:20px auto 27px}
@@ -186,6 +205,8 @@ footer .brand{margin-right:auto}
   .wall:before{background-size:cover;background-position:22% 50%}
   .content{display:block;width:89%}
   .content>div+div{margin-top:35px}
+  #faq-toggle{margin-top:16px}
+  .faqs details p{padding-right:6px}
   .choices{margin-top:20px}
   .dock button{padding:8px 14px}.dock{bottom:17%}
   footer{flex-wrap:wrap;gap:18px}
@@ -217,10 +238,39 @@ footer .brand{margin-right:auto}
   #motion button{padding-inline:5px}
   .intro p{max-width:305px}
 }
+@media(max-width:360px){
+  header .get{font-size:.81rem;padding:7px 10px}
+  header .get .icon{display:none}
+  header nav{margin-right:12px}
+  footer{gap:13px}
+}
+@media(min-width:761px) and (min-height:550px){
+  .faq-heading{position:sticky;top:60px}
+}
+@keyframes tide{0%,100%{background-position:0 50%}50%{background-position:100% 50%}}
+@keyframes driftLight{from{transform:translate3d(-175%,0,0) rotate(-23deg)}to{transform:translate3d(175%,0,0) rotate(-12deg)}}
+@keyframes lift{from{transform:translateY(10px);opacity:.76}to{transform:none;opacity:1}}
+@keyframes landed{from{transform:translateY(-9px) scale(.94)}65%{transform:translateY(2px) scale(1.02)}to{transform:none}}
+@keyframes chime{0%,100%{transform:rotate(0)}32%{transform:rotate(-18deg)}65%{transform:rotate(13deg)}}
+@media(prefers-reduced-motion:no-preference){
+  h1 em{background-size:205% 100%;animation:tide 7s ease-in-out infinite}
+  .wall:before{background-image:linear-gradient(180deg,#00100e33,transparent 60%,#05080888),url(aurora.webp)}
+  .wall:after{inset:-24% 30%;background:linear-gradient(90deg,transparent,#98ffe311 32%,#a8ffeb29 47%,transparent 86%);animation:driftLight 14s ease-in-out alternate infinite}
+  #island:not([data-motion="off"]) .tile:first-child{animation:landed var(--speed) ease-out}
+  .button:hover .icon{animation:chime .54s ease}
+  details[open] p,[data-guide]:not([hidden]),#next-step:not([hidden]){animation:lift .26s ease-out}
+  .guide.in-frame li{animation:lift .42s ease both}
+  .guide.in-frame li:nth-child(2){animation-delay:.075s}
+  .guide.in-frame li:nth-child(3){animation-delay:.15s}
+}
+.spark{position:absolute;left:50%;top:50%;height:4px;width:4px;pointer-events:none;background:var(--accent);border-radius:50%}
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{animation:none!important;transition:none!important}
+  details::details-content{transition:none!important}
   #stars{opacity:.36}
 }
-body.sleep *,body.sleep *::before,body.sleep *::after{animation-play-state:paused!important}
+/* Only stop the offscreen background loops. Answers must remain readable. */
+body.sleep .aura,body.sleep .wave i,body.sleep .wall::before,body.sleep .wall::after{animation-play-state:paused}
+body.sky-away .mint::after,body.sky-away #stars i,body.sky-away .trail,body.sky-away h1 em{animation-play-state:paused}
 

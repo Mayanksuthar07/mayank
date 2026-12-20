@@ -7,7 +7,7 @@
 <title>LiveDot — Your notch, alive.</title>
 <meta name="description" content="Try an interactive LiveDot preview and download the notch player and file shelf for Mac or Windows.">
 <link rel="icon" href="orbit.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=faq2">
 </head>
 <body>
 <svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs><symbol id="i-apple" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M18.7 12.7c0-2.9 2.5-4.3 2.6-4.4-1.4-2-3.5-2.3-4.3-2.4-1.9-.2-3.6 1.1-4.6 1.1S10 5.9 8.4 6C6.3 6 4.4 7.2 3.3 9.1 1.1 13 2.8 18.5 4.9 21.2c1 1.3 2 2.7 3.5 2.6 1.4-.1 2-1 4-1s2.5 1 4.1.9c1.7 0 2.7-1.4 3.6-2.7a12 12 0 0 0 1.7-3.5c-.1 0-3.1-1.2-3.1-4.8M15.8 4.1A5.4 5.4 0 0 0 17.1 0a5.7 5.7 0 0 0-3.8 2 5.4 5.4 0 0 0-1.4 3.9 4.8 4.8 0 0 0 3.9-1.8"/></symbol>
@@ -32,7 +32,7 @@
 <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m16 16 5 5"/></symbol>
 <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5q0-2-2-2H5Q3 3 3 5v8q0 2 2 2"/></symbol>
 <symbol id="i-cursor" viewBox="0 0 24 24"><path d="m4 3 6 17 3-7 7-3z" fill="currentColor"/></symbol></defs></svg>
-<div class="sky" aria-hidden="true"><div id="stars"></div><i class="trail"></i><i class="trail second"></i></div>
+<div class="sky" aria-hidden="true"><div id="stars"></div><i class="trail"></i><i class="trail second"></i><div id="starlight"></div></div>
 <header id="top">
   <a class="brand" href="#top"><img src="orbit.svg" alt="">LiveDot</a>
   <nav aria-label="Main"><a href="#demo">Live demo</a><a href="#install">Installation</a><a href="#faq">FAQ</a></nav>
@@ -96,17 +96,44 @@
       </div>
     </div>
   </section>
-  <section class="content faqs" id="faq">
-    <div><span class="overline">FAQ</span><h2>Good to know.</h2></div>
-    <div>
-      <details><summary>Do I need a physical notch? <svg aria-hidden="true" class="icon plus"><use href="#i-plus"/></svg></summary><p>No. On Windows and on Mac displays without a cutout, LiveDot sits in a small black pill at the top of the screen. Click it to open your widget. You can adjust its width and position in Settings.</p></details>
-      <details><summary>Which music players work? <svg aria-hidden="true" class="icon plus"><use href="#i-plus"/></svg></summary><p>On Mac, choose Spotify or Apple Music. For a live wave, use macOS 14.2 or later and allow System Audio Recording. The Windows preview uses the active Windows media session and shows the overall output level. Available controls depend on the player.</p></details>
-      <details><summary>Does the heart save songs to Spotify? <svg aria-hidden="true" class="icon plus"><use href="#i-plus"/></svg></summary><p>On Mac, LiveDot can use the English Spotify desktop app’s Liked Songs control with Accessibility permission. In the Windows preview the heart saves a local bookmark. The demo above only likes the sample track on this page.</p></details>
-      <details><summary>Where do my files go? <svg aria-hidden="true" class="icon plus"><use href="#i-plus"/></svg></summary><p>The desktop app keeps local copies on the Shelf. You can drag them out later or pin the ones you use often. The website demo only holds file references in this tab. Nothing is uploaded, and refreshing clears the demo.</p></details>
-      <details><summary>Can I turn off animations? <svg aria-hidden="true" class="icon plus"><use href="#i-plus"/></svg></summary><p>Yes. Open Settings and choose Smooth, Quick or Off. Try the same options in the Settings demo above. The site also respects your system’s reduced motion setting.</p></details>
+  <section class="content faqs" id="faq" aria-labelledby="faq-title">
+    <div class="faq-heading">
+      <span class="overline">FAQ</span>
+      <h2 id="faq-title">Common questions.</h2>
+      <button id="faq-toggle" type="button" aria-controls="faq-list" hidden>Show all answers</button>
+    </div>
+    <div id="faq-list">
+      <details open>
+        <summary>Do I need a physical notch?<span class="sign" aria-hidden="true"></span></summary>
+        <p>No. On Windows and Macs without a notch, LiveDot appears as a small black pill at the top of your screen. Click it to open the player. Adjust its width and position in Settings.</p>
+      </details>
+      <details>
+        <summary>How do I install LiveDot?<span class="sign" aria-hidden="true"></span></summary>
+        <p>On an Apple silicon Mac, unzip LiveDot and drag it into Applications. On Windows, choose Extract All and run <code>LiveDot.cmd</code> once to build the preview. See the <a href="#install">installation guide</a> for system requirements.</p>
+      </details>
+      <details>
+        <summary>Which music players work?<span class="sign" aria-hidden="true"></span></summary>
+        <p>On Mac, choose Spotify or Apple Music. On Windows, start a song in a player that supports Windows media controls. The available buttons depend on the player.</p>
+      </details>
+      <details>
+        <summary>How do I get the cover and wave?<span class="sign" aria-hidden="true"></span></summary>
+        <p>Start a song and collapse LiveDot. The cover appears on the left and the wave on the right. On Mac, enable Cover &amp; wave in Settings. The live meter needs macOS 14.2 or later and System Audio Recording access. Windows shows the overall output level.</p>
+      </details>
+      <details>
+        <summary>Does the heart save songs to Spotify?<span class="sign" aria-hidden="true"></span></summary>
+        <p>On Mac, LiveDot can use the English Spotify desktop app’s Add to Liked Songs button with Accessibility permission. The Windows preview saves favorites in LiveDot on that PC. The website demo only likes the sample track.</p>
+      </details>
+      <details>
+        <summary>Where do my files go?<span class="sign" aria-hidden="true"></span></summary>
+        <p>Drop a file on the notch to save a local copy in Shelf. Click the notch to find it, then drag it into another app. Files you try in the website demo stay in this tab and disappear from the demo when you refresh.</p>
+      </details>
+      <details>
+        <summary>Can I turn off animations?<span class="sign" aria-hidden="true"></span></summary>
+        <p>Yes. Choose Smooth, Quick or Off in the app’s motion settings. You can also try these options in the <a href="#demo">interactive demo</a>. The website follows your device’s reduced motion setting.</p>
+      </details>
     </div>
   </section>
 </main>
-<footer><a class="brand" href="#top"><img src="orbit.svg" alt="">LiveDot</a><a href="#demo">Live demo</a><a href="#install">Installation</a><a href="#download">Download</a></footer>
-<script src="demo.js"></script>
+<footer><a class="brand" href="#top"><img src="orbit.svg" alt="">LiveDot</a><a href="#demo">Live demo</a><a href="#install">Installation</a><a href="#faq">FAQ</a><a href="#download">Download</a></footer>
+<script src="demo.js?v=faq2"></script>
 </body></html>
