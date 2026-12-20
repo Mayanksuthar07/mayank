@@ -1,0 +1,77 @@
+/* Responsive pixel mascot and player progression */
+#arenaPet {display:block;width:46px;flex:none;transform:translateY(-2px)}
+.ap-sprite{display:block;width:100%;height:auto;overflow:visible}
+.ap-sprite .ap-happy,.ap-sprite .ap-smile,.ap-sprite .ap-worry,.ap-sprite .ap-fast{display:none}
+[data-mood=smile] .ap-sprite .ap-smile,[data-mood=worry] .ap-sprite .ap-worry,
+[data-mood=fast] .ap-sprite .ap-fast,[data-mood=fast] .ap-sprite .ap-happy,
+[data-mood=smile] .ap-sprite .ap-happy{display:inline}
+:is([data-mood=smile],[data-mood=worry],[data-mood=fast]) .ap-sprite :is(.ap-neutral,.ap-mouth){display:none}
+#arenaPet .ap-eyes,.ap-portrait .ap-eyes{transform-origin:50% 56%;animation:ap-blink 4.6s steps(1,end) infinite}
+#arenaPet .ap-face,.ap-portrait .ap-face{animation:ap-bob 3s ease-in-out infinite}
+#arenaPet .ap-twinkle,.ap-portrait .ap-twinkle{animation:ap-twinkle 2s ease-in-out infinite}
+#arenaPet[data-mood=typing] .ap-face{animation-duration:1.45s}
+#arenaPet[data-mood=smile] .ap-face{animation-duration:.82s}
+#arenaPet[data-mood=fast] .ap-face{animation-duration:.45s}
+#arenaPet[data-mood=worry] .ap-face{animation:ap-wobble 1.6s ease-in-out infinite}
+@keyframes ap-blink{0%,93%,97%,100%{transform:scaleY(1)}94%{transform:scaleY(.28)}}
+@keyframes ap-bob{0%,100%{transform:translateY(.3px)}50%{transform:translateY(-1.4px)}}
+@keyframes ap-wobble{0%,12%,25%,100%{transform:translateX(0)}6%{transform:translateX(-.7px)}19%{transform:translateX(.7px)}}
+@keyframes ap-twinkle{50%{opacity:.25}}
+#profile{width:auto;max-width:150px;padding:0 8px;gap:7px;line-height:1.2;font-size:.88rem;font-weight:600;color:var(--ink)}
+#profile .ap-shield{color:var(--ap-medal)}
+#profile .ap-label{display:flex;flex-direction:column;gap:4px;text-align:left;min-width:50px}
+#profile .ap-track,#petDialog .ap-track{display:block;height:4px;border-radius:6px;background:var(--stroke);overflow:hidden}
+#profile .ap-track span,#petDialog .ap-track span{display:block;height:100%;background:var(--ap-medal);border-radius:inherit}
+#profile .ap-flame,#petDialog .ap-flame{color:var(--mute);display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
+#profile .ap-flame{margin-left:4px}
+#profile .ap-flame[data-lit=true],#petDialog .ap-flame[data-lit=true]{color:#ffb374}
+.ap-flame[data-lit=false] svg{filter:grayscale(1);opacity:.68}
+#petDialog{width:min(95vw,555px);background-color:var(--surface);border-color:var(--stroke)}
+#petDialog .ap-summary{display:flex;align-items:center;gap:20px;padding:16px 21px;border-radius:15px;background:var(--deep)}
+#petDialog .ap-portrait{width:80px;padding:6px 4px 6px 10px;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--ap-pet) 25%,transparent),transparent);flex:none}
+#petDialog .ap-detail{flex:auto;font-size:.88rem;color:var(--mute)}
+#petDialog .ap-rank{display:flex;align-items:center;color:var(--ap-medal);gap:7px;flex-wrap:wrap}
+#petDialog .ap-rank b{font-size:1.22rem;color:var(--ink)}
+#petDialog .ap-rank span{margin-left:auto;font-weight:700;color:var(--ink)}
+#petDialog .ap-track{height:7px;margin:8px 0}
+#petDialog .ap-days{margin:14px 2px 0;display:flex;gap:10px;align-items:center;color:var(--mute);font-size:.86rem}
+#petDialog .ap-days span:last-child{margin-left:auto;white-space:nowrap}
+#petDialog .ap-flame{white-space:nowrap}
+#petDialog .ap-flame b{color:var(--ink)}
+#petDialog .ap-title{display:flex;align-items:center;justify-content:space-between;font-size:.87rem;color:var(--mute);margin:25px 0 10px}
+#petDialog .ap-title h3{margin:0;color:var(--ink);font-size:1.04rem}
+#petDialog .ap-pets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+#petDialog .ap-pick{display:flex;flex-direction:column;align-items:center;height:auto;gap:3px;padding:12px 2px 10px;line-height:1.32;color:var(--mute);font-weight:500;font-size:.81rem;border:1px solid var(--stroke);border-radius:13px}
+#petDialog .ap-pick b{color:var(--ink);font-size:.91rem}
+#petDialog .ap-pick[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 10%,transparent);border-color:var(--accent)}
+#petDialog .ap-pick .ap-picture{width:min(100%,51px);padding-left:5px;margin-bottom:5px}
+#petDialog .ap-pick[disabled] .ap-picture{filter:saturate(.7);opacity:.65}
+#petDialog .ap-state{display:inline-flex;align-items:center;gap:3px;color:var(--accent);margin-top:6px;font-size:.81rem}
+#petDialog .ap-pick[disabled] .ap-state{color:var(--mute)}
+#petDialog .ap-next,#petDialog details p{color:var(--mute);font-size:.89rem;line-height:1.5;margin-top:10px}
+#petDialog details{border-top:1px solid var(--stroke);padding:14px 0 0;margin-top:17px}
+#petDialog summary{cursor:pointer;color:var(--accent);font-size:.91rem}
+#xpReward:not(:empty){display:flex;align-items:center;color:var(--mute);gap:10px;margin-top:12px;font-size:.91rem;flex-wrap:wrap}
+#xpReward b{padding:3px 9px;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);border-radius:9px}
+@media(max-width:1100px){
+  #profile{width:36px;padding:0}
+  #profile .ap-label,#profile .ap-flame{display:none}
+}
+@media(max-width:805px){#arenaPet{width:39px}}
+@media(max-width:590px){
+  #profile{width:33px}
+  #arenaPet{width:33px}
+  #petDialog .ap-days{flex-wrap:wrap;gap:7px}
+  #petDialog .ap-days span:nth-child(2){order:3;width:100%}
+}
+@media(max-width:470px){
+  #petDialog{padding:16px}
+  #petDialog .ap-summary{padding:13px;gap:12px}
+  #petDialog .ap-portrait{width:60px}
+  #petDialog .ap-pets{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #petDialog .ap-pick{display:grid;gap:1px;justify-items:center;padding:9px 3px}
+  #petDialog .ap-state{margin-top:3px}
+  #petDialog .ap-pick .ap-picture{width:40px;margin-bottom:3px}
+}
+@media(max-width:370px){#profile{width:28px}#arenaPet{width:27px}}
+@media(prefers-reduced-motion:reduce){.ap-sprite *{animation:none!important}}

@@ -1,0 +1,165 @@
+/* Shared navigation, modes and review tools. */
+header{width:min(92%,1460px);gap:20px}
+h1{flex-shrink:0;white-space:nowrap;font-size:1.7rem}
+nav{gap:5px}
+nav .divider{margin:0 5px}
+nav button.has-label{padding:0;width:38px}
+nav button.has-label span{display:none}
+.sections{display:flex;align-items:center;gap:10px;color:var(--mute)}
+.sections button{position:relative;gap:8px;padding:0 10px;font-size:.98rem}
+.sections button[aria-current=page]{color:var(--accent)}
+.sections button[aria-current=page]::after{content:"";position:absolute;left:10px;right:10px;bottom:-5px;height:2px;background:var(--accent);border-radius:3px}
+.sections button i{font-size:1rem}
+body[data-page=practice] main{width:min(86%,1080px);padding-top:clamp(28px,6.6svh,98px)}
+body:not([data-page=practice]) main{width:min(90%,1040px);padding-top:clamp(22px,4svh,65px);padding-bottom:clamp(138px,27svh,335px)}
+body:not([data-page=practice]) #sky{opacity:.72}
+#practice .toolbar{gap:12px}
+#practice .toolbar button{padding-inline:10px}
+#practice .toolbar #amounts button{padding-inline:8px}
+#practice .toolbar #options button{padding-inline:8px}
+.toolbar[data-type=daily] .first,.toolbar[data-type=daily] .second{display:none}
+#practiceTip{font-size:.94rem;line-height:1.5;text-align:center;color:var(--mute);margin:18px auto 0}
+#practiceTip:not([hidden])+.test{margin-top:clamp(20px,4svh,48px)}
+#typebox.code{font-size:clamp(1.13rem,1.69vw,1.72rem);height:calc(4 * var(--line))}
+body[data-size=large] #typebox.code{font-size:clamp(1.38rem,1.9vw,1.95rem)}
+body[data-size=small] #typebox.code{font-size:clamp(1rem,1.5vw,1.37rem)}
+.code #words{display:block;white-space:pre-wrap;overflow-wrap:anywhere}
+.code .word:not(:last-child)::after{content:"↵";font-size:.76em;margin-left:.4em;opacity:.6;line-height:0;color:var(--accent)}
+.code .word .miss{background-color:#b740684b}
+.switches{display:flex;align-items:center;gap:6px}
+.switches button{gap:7px}
+.switches button[aria-pressed=true]{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--deep))}
+.tools-divider{height:18px;background:var(--stroke);width:1px}
+#liveKeys{margin:22px auto 0;position:relative}
+#practice:has(#liveKeys:not([hidden])) .test{margin-top:clamp(17px,4.1svh,47px)}
+#practice:has(#liveKeys:not([hidden])) .shortcuts{margin-top:27px}
+#practice:has(#liveKeys:not([hidden])) #notice{top:auto;bottom:39px}
+#ghostTrack{font-size:.89rem;color:var(--mute);margin-bottom:17px}
+.laneLabels,.laneLabels span{display:flex;align-items:center;gap:8px}
+.laneLabels{justify-content:space-between}
+.laneLabels i,.laneLabels b{color:var(--accent);font-weight:500}
+.paceLane{display:grid;gap:3px;background:color-mix(in srgb,var(--mute) 14%,transparent);border-radius:10px;overflow:hidden;margin-top:8px}
+#yourBar,#theirBar{height:3px;border-radius:3px;transition:width .16s;background:#7ae1e5}
+#theirBar{background:var(--accent)}
+#lead{color:#7ae1e5}
+#ghostNote{color:var(--accent);margin-top:12px}
+#result .actions{gap:9px}
+#result .actions button{padding-inline:16px}
+#result .result-hint{margin-top:15px}
+#result #score{margin-top:clamp(14px,2.4svh,31px)}
+#leaveZen{position:fixed;top:24px;right:26px;opacity:.55;color:var(--mute);font-size:.95rem}
+#leaveZen:hover{opacity:1}
+body.zen :is(header,#practice .toolbar,#practiceTip,#ghostTrack,#practice .meta,#practice .shortcuts,#liveKeys,#sky){display:none}
+body.zen main{min-height:100svh;display:grid;align-items:center;padding-block:12svh}
+body.zen #practice .test{margin:0}
+body.zen #notice{top:100%;margin-top:20px}
+#replayDialog{width:min(92vw,735px)}
+#replayWords{height:10.5rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:400 1.35rem/1.65 var(--mono);margin:20px 0;padding:14px 16px;border-radius:14px;background:var(--deep);color:var(--text);position:relative}
+.playWord .good{color:var(--ink)}
+.playWord .bad{color:var(--error);text-decoration:underline}
+.playWord .now{border-left:2px solid var(--accent)}
+#replayMetrics{color:var(--accent)}
+.transport{display:flex;align-items:center;gap:10px}
+.transport input{flex:1;min-width:45px;accent-color:var(--accent)}
+.transport output{font-size:.88rem;color:var(--mute);white-space:nowrap}
+#playReplay{width:38px;border:1px solid var(--stroke);color:var(--accent)}
+#rate{background:var(--deep);color:var(--ink);border:1px solid var(--stroke);border-radius:8px;height:36px;padding:0 23px 0 9px;font:inherit;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 12px) center,calc(100% - 8px) center;background-size:4px 4px;background-repeat:no-repeat}
+#cardDialog{width:min(92vw,408px)}
+#scorePic{display:block;max-height:59svh;max-width:100%;width:auto;height:auto;margin:0 auto;border-radius:16px;border:1px solid var(--stroke)}
+#cardDialog .actions{justify-content:center}
+@media(max-width:1240px){
+  .sections{gap:3px}
+  .sections button{font-size:.91rem;padding-inline:8px;gap:6px}
+  header{width:94%;gap:10px}
+  nav{gap:2px}
+  h1{font-size:1.55rem}
+  #practice .toolbar{gap:7px}
+  #practice .toolbar button{font-size:.9rem;padding-inline:8px}
+}
+@media(max-width:1050px){
+  body[data-page=practice] main{width:90%}
+  #practice .toolbar button{padding-inline:6px}
+  #practice .toolbar #amounts button{padding-inline:6px}
+  #practice .toolbar #options button{padding-inline:5px}
+  .sections button{padding:0 6px}
+  nav .divider{display:none}
+}
+@media(max-width:952px){
+  header{display:grid;grid-template-columns:1fr auto;grid-template-rows:60px 43px;height:auto;row-gap:2px;width:90%;padding-top:8px}
+  header nav{grid-column:2;grid-row:1;gap:6px}
+  header .sections{grid-column:1/3;justify-self:center;gap:18px}
+  .sections button{padding:0 11px}
+  body[data-page=practice] main{padding-top:clamp(30px,5svh,48px)}
+  #practice .toolbar{width:max-content;flex-wrap:wrap;max-width:min(100%,560px);gap:5px 11px;justify-content:center;padding:7px 13px}
+  #practice .toolbar .modes{width:100%;justify-content:center;gap:6px}
+  #practice .toolbar button{padding:0 11px}
+  #practice .toolbar .first{display:none}
+  #practice .toolbar #amounts,#practice .toolbar #options{width:auto}
+  #practice .toolbar #amounts button{padding-inline:9px}
+  #practice .toolbar #options button{padding-inline:9px}
+  #practice .toolbar .second:not([hidden]){display:block}
+  #practice .toolbar.quote #amounts{order:0}
+  .test{margin-top:clamp(32px,6svh,65px)}
+  .shortcuts{gap:10px}
+}
+@media(max-width:690px){
+  header .sections{gap:6px;justify-self:stretch;justify-content:space-around}
+  .sections button{gap:5px;padding:0 7px}
+  .shortcuts{flex-wrap:wrap;gap:5px 9px;margin-top:31px}
+  .switches{width:100%;justify-content:center}
+  .tools-divider{display:none}
+  .shortcuts .switches button{font-size:.9rem;min-width:0;padding:0 13px;border:0;background:transparent}
+  #notice,#practice:has(#liveKeys:not([hidden])) #notice{top:auto;bottom:86px}
+  body.zen #notice{top:100%;bottom:auto}
+}
+@media(max-width:595px){
+  header{padding-top:6px;grid-template-rows:56px 42px;gap:2px;width:92%}
+  header nav{gap:1px}
+  header nav button.has-label{width:34px}
+  h1{font-size:1.3rem;gap:4px}
+  .sections button{font-size:.87rem;padding:0 4px}
+  .sections button i{display:none}
+  .sections button[aria-current=page]::after{left:2px;right:2px;bottom:-1px}
+  body[data-page=practice] main{padding-top:26px}
+  #practice .toolbar{flex-direction:row;width:100%;padding:7px 5px;gap:2px 5px}
+  #practice .toolbar .modes{gap:2px}
+  #practice .toolbar .modes button{font-size:.91rem;padding-inline:10px}
+  #practice .toolbar .modes i{display:none}
+  #practice .toolbar #amounts button{padding:0 8px;min-width:37px;font-size:.88rem}
+  #practice .toolbar #options{gap:4px}
+  #practice .toolbar .second:not([hidden]){display:none}
+  #practice .toolbar #options button{font-size:.86rem}
+  #practice .toolbar #options i{font-size:.85rem}
+  #practice .toolbar:not(.quote):not([data-type=code]) #amounts{width:100%;justify-content:center}
+  #practice .toolbar[data-type=code] #amounts{flex-wrap:wrap;justify-content:center}
+  #practice .toolbar #custom{font-size:.85rem}
+  #practiceTip{font-size:.86rem}
+  .test{margin-top:clamp(28px,4.8svh,55px)}
+  #typebox.code{font-size:1.07rem;height:calc(5 * var(--line))}
+  .laneLabels{font-size:.8rem}
+  #result .actions button{font-size:.9rem;padding-inline:10px}
+  #replayWords{font-size:1.04rem}
+  .transport{gap:5px;flex-wrap:wrap}
+  .transport output{font-size:.8rem}
+  #notice{font-size:.8rem}
+}
+@media(max-width:410px){
+  h1{font-size:1.16rem}
+  header nav button.has-label,header nav button{width:30px}
+  #practice .toolbar .modes button{font-size:.85rem;padding-inline:7px}
+  #practice .toolbar #amounts button{padding:0 6px}
+  #practice .toolbar[data-type=code] #amounts button{padding:0 5px}
+}
+@media(max-width:360px){
+  .sections button{font-size:.8rem;padding:0 3px}
+  #practice .toolbar .modes button{padding-inline:5px}
+  header nav button.has-label,header nav button{width:26px}
+  h1{font-size:1.07rem}
+}
+@media(max-height:730px) and (min-width:953px){
+  body[data-page=practice] main{padding-top:4svh}
+}
+@media(max-height:475px){
+  .running main,.paused main{padding-top:10px!important}
+}
+

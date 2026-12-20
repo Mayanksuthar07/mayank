@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0e0e20">
+  <meta name="description" content="Practice typing, race friends and train your weak keys with interactive games, daily challenges and code. Check your accuracy, track your personal bests and retry tricky words in Typing Arena.">
+  <title>Typing Arena 2.0</title>
+  <link rel="icon" href="cat.svg">
+  <link rel="preload" href="fonts/JetBrainsMono-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="lake.webp" as="image">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="v2.css">
+  <link rel="stylesheet" href="studio.css">
+  <link rel="stylesheet" href="arcade.css">
+  <link rel="stylesheet" href="rooms.css">
+  <link rel="stylesheet" href="coach.css">
+  <link rel="stylesheet" href="pets.css">
+  <script defer src="content.js"></script>
+  <script defer src="snippets.js"></script>
+  <script defer src="round.js"></script>
+  <script defer src="studio.js"></script>
+  <script defer src="arcade.js"></script>
+  <script defer src="vendor/peerjs-1.5.5.min.js"></script>
+  <script defer src="rooms.js"></script>
+  <script defer src="coach.js"></script>
+  <script defer src="pets.js"></script>
+  <script defer src="session.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div id="sky" aria-hidden="true"><div id="stars"></div><div id="lake"></div></div>
+  <header>
+    <h1><img src="cat.svg" alt="" width="47" height="36"><span>Typing <b>Arena</b></span></h1>
+    <div class="sections" role="navigation" aria-label="Main">
+      <button data-page="practice" aria-current="page"><i data-icon="keyboard"></i>Practice</button>
+      <button data-page="arcade"><i data-icon="game"></i>Arcade</button>
+      <button data-page="rooms"><i data-icon="people"></i>Multiplayer</button>
+      <button data-page="coach"><i data-icon="chart"></i>Progress</button>
+    </div>
+    <nav aria-label="Practice tools">
+      <button id="profile" aria-label="Rank and pets"></button>
+      <button id="history" aria-label="Stats and history" data-tip="Your stats" class="has-label"><i data-icon="stats"></i><span>Stats</span></button>
+      <div class="divider"></div>
+      <button id="sound" aria-label="Turn key sounds on" data-tip="Turn key sounds on" aria-pressed="false"><i data-icon="mute"></i></button>
+      <button id="settings" aria-label="Settings" data-tip="Settings"><i data-icon="settings"></i></button>
+      <button id="expand" aria-label="Full screen" data-tip="Full screen"><i data-icon="expand"></i></button>
+    </nav>
+  </header>
+  <main>
+    <section id="arcade" aria-label="Arcade games" hidden></section>
+    <section id="rooms" aria-label="Multiplayer" hidden></section>
+    <section id="coach" aria-label="Progress and training" hidden></section>
+    <section id="practice" aria-label="Typing test">
+      <div class="toolbar" aria-label="Test options">
+        <div class="modes" role="group" aria-label="Test mode">
+          <button data-mode="time"><i data-icon="clock"></i>Time</button>
+          <button data-mode="words"><i data-icon="type"></i>Words</button>
+          <button data-mode="quote"><i data-icon="quote"></i>Quote</button>
+          <button data-mode="code"><i data-icon="code"></i>Code</button>
+          <button data-mode="daily"><i data-icon="calendar"></i>Daily</button>
+        </div>
+        <div class="divider first"></div>
+        <div id="amounts" role="group" aria-label="Test length"></div>
+        <div class="divider second"></div>
+        <div id="options" role="group" aria-label="Word options">
+          <button id="punctuation"><i data-icon="at"></i>Punctuation</button>
+          <button id="numbers"><i data-icon="hash"></i>Numbers</button>
+        </div>
+        <button id="custom" hidden><i data-icon="edit"></i>Custom text</button>
+      </div>
+      <div id="practiceTip" hidden></div>
+      <div class="test">
+        <div class="meta">
+          <div class="metrics" aria-label="Live stats">
+            <div id="timeMetric" title="Time remaining"><i data-icon="timer"></i><span id="countdown">30s</span></div>
+            <div class="divider"></div>
+            <div class="speed" title="Words per minute"><i data-icon="speed"></i><span id="wpm">0</span><span class="unit">wpm</span></div>
+            <div class="divider"></div>
+            <div class="accuracy" title="Accuracy"><i data-icon="target"></i><span id="accuracy">100%</span></div>
+          </div>
+          <div id="utilities">
+            <div class="dropdown">
+              <button id="language" aria-label="Word list" aria-expanded="false" aria-controls="lists"><i data-icon="globe"></i><span>English</span><i data-icon="down"></i></button>
+              <div id="lists" hidden>
+                <button data-list="common">English</button>
+                <button data-list="advanced">English advanced</button>
+                <button data-list="hinglish">Hinglish</button>
+              </div>
+            </div>
+            <div class="divider"></div>
+            <button id="restart" aria-label="Restart test" data-tip="Restart test"><i data-icon="restart"></i></button>
+          </div>
+        </div>
+        <div id="ghostTrack" hidden>
+          <div class="laneLabels"><span><i data-icon="ghost"></i><b id="pace"></b></span><span id="lead" role="status"></span></div>
+          <div class="paceLane"><div id="yourBar"></div><div id="theirBar"></div></div>
+        </div>
+        <div id="typebox">
+          <div id="track"><div id="words"></div><div id="caret"></div></div>
+          <textarea id="input" aria-label="Type the displayed words here" aria-describedby="directions" autocomplete="off" autocapitalize="off" spellcheck="false" autocorrect="off" enterkeyhint="next" rows="1"></textarea>
+          <button id="resume" hidden><i data-icon="play"></i>Resume test</button>
+        </div>
+        <div id="directions" class="sr-only">Start typing to begin. Press space between words and Backspace to correct a mistake. Press Escape to pause. Press Tab then Enter to restart.</div>
+        <div id="notice" role="status"></div>
+        <div class="shortcuts">
+          <div class="switches">
+            <button id="ghostMode" aria-pressed="false" aria-label="Ghost race"><i data-icon="ghost"></i>Ghost</button>
+            <button id="guideMode" aria-pressed="false" aria-label="Finger placement guide"><i data-icon="keyboard"></i>Guide</button>
+            <button id="zenMode" aria-pressed="false" aria-label="Zen mode"><i data-icon="leaf"></i>Zen</button>
+          </div>
+          <span class="tools-divider"></span>
+          <button id="restartKeys" aria-label="Restart test"><kbd>Tab</kbd> <span class="symbol">+</span> <kbd>Enter</kbd><span>Restart</span></button>
+          <span class="shortcut-divider"></span>
+          <button id="pauseKeys" aria-label="Pause test"><kbd>Esc</kbd><span>Pause</span></button>
+        </div>
+      </div>
+      <div id="liveKeys" hidden></div>
+      <button id="leaveZen" hidden><i data-icon="shrink"></i>Exit Zen</button>
+    </section>
+    <section id="result" aria-labelledby="resultTitle" hidden>
+      <div class="result-head"><div><h2 id="resultTitle" tabindex="-1">Test complete</h2><p id="summary"></p></div><span id="personalBest" hidden><i data-icon="trophy"></i>Personal best</span></div>
+      <p id="ghostNote" hidden></p>
+      <div id="xpReward"></div>
+      <div id="score"></div>
+      <div id="chart"></div>
+      <div class="actions">
+        <button id="next" class="primary"><i data-icon="play"></i>Next test</button>
+        <button id="retry" class="secondary"><i data-icon="restart"></i>Retry</button>
+        <button id="mistakes" class="secondary"><i data-icon="type"></i>Practice mistakes</button>
+        <button id="replay" class="secondary"><i data-icon="film"></i>Replay</button>
+        <button id="share" class="secondary"><i data-icon="share"></i>Score card</button>
+      </div>
+      <p class="result-hint">Press <kbd>Enter</kbd> for a new test</p>
+    </section>
+  </main>
+  <dialog id="petDialog" aria-label="Rank and pets"></dialog>
+  <dialog id="replayDialog" aria-labelledby="replayTitle">
+    <div class="dialog-title"><h2 id="replayTitle">Typing replay</h2><button class="close" aria-label="Close replay"><i data-icon="close"></i></button></div>
+    <div id="replayMetrics"></div>
+    <div id="replayWords"></div>
+    <div class="transport">
+      <button id="playReplay" aria-label="Pause replay"><i data-icon="pause"></i></button>
+      <input id="seek" type="range" min="0" step="1" value="0" aria-label="Playback time">
+      <output id="position">0s</output>
+      <select id="rate" aria-label="Playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+    </div>
+  </dialog>
+  <dialog id="cardDialog" aria-labelledby="cardTitle">
+    <div class="dialog-title"><h2 id="cardTitle">Your score card</h2><button class="close" aria-label="Close score card"><i data-icon="close"></i></button></div>
+    <canvas id="scorePic" width="1080" height="1920" aria-label="Your results"></canvas>
+    <div class="actions"><button id="shareNative" class="secondary" hidden>Share</button><button id="savePic" class="primary">Save PNG</button></div>
+  </dialog>
+  <dialog id="preferences" aria-labelledby="prefsTitle">
+    <div class="dialog-title"><h2 id="prefsTitle">Settings</h2><button class="close" aria-label="Close settings"><i data-icon="close"></i></button></div>
+    <div class="pref"><span>Text size</span><div class="choice"><button data-size="small">Small</button><button data-size="medium">Medium</button><button data-size="large">Large</button></div></div>
+    <div class="pref"><span>Caret style</span><div class="choice"><button data-caret="line">Line</button><button data-caret="block">Block</button><button data-caret="under">Under</button></div></div>
+    <div class="pref"><label for="smooth">Smooth caret</label><input type="checkbox" role="switch" id="smooth"></div>
+    <div class="pref"><label for="live">Live speed and accuracy</label><input type="checkbox" role="switch" id="live"></div>
+    <div class="pref"><label for="scene">Night landscape</label><input type="checkbox" role="switch" id="scene"></div>
+    <div class="pref"><label for="contrast">High contrast text</label><input type="checkbox" role="switch" id="contrast"></div>
+    <div id="studio"></div>
+    <div class="actions"><button class="primary close">Done</button></div>
+  </dialog>
+  <dialog id="statsDialog" aria-labelledby="statsTitle">
+    <div class="dialog-title"><h2 id="statsTitle">Your stats</h2><button class="close" aria-label="Close stats"><i data-icon="close"></i></button></div>
+    <div id="statistics"></div>
+    <div class="actions"><button class="primary close">Done</button></div>
+  </dialog>
+  <dialog id="customDialog" aria-labelledby="customTitle">
+    <div class="dialog-title"><h2 id="customTitle">Custom text</h2><button class="close" aria-label="Close editor"><i data-icon="close"></i></button></div>
+    <label for="passage">Enter a passage to practice</label>
+    <textarea id="passage" placeholder="Paste or write your text here…" maxlength="3000" rows="6" spellcheck="false"></textarea>
+    <p id="feedback" role="status"></p>
+    <div class="actions"><button class="secondary close">Cancel</button><button class="primary" id="applyText">Use text</button></div>
+  </dialog>
+  <div id="message" role="status" hidden></div>
+</body>
+</html>
