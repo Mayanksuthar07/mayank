@@ -68,10 +68,155 @@
     return `<span class="arc-art arc-art-${key}" aria-hidden="true">${details[key]}</span>`;
   }
 
+  // Click scores are independent of keyboard speed, XP and word accuracy.
+  const durations=[1,5,10,15,30];
+  let seconds=5, cps=null;
+  const clickMark=()=>sprite('34 34',`
+    <g fill="#fef1a5"><path d="M11 1h2v6h-2zM1 11h6v2H1zM3 3h3v2h2v3H5V6H3zm15 3h2V4h3v3h-2v2h-3zM5 18h3v3H6v2H3v-3h2z"/></g>
+    <path fill="#10172e" d="M10 9h4v2h4v2h4v2h4v2h4v2h3v4h-9v2h2v3h2v3h-3v2h-5v-3h-2v-4h-2v2h-2v2h-4z"/>
+    <path fill="#65dfd4" d="M12 11h2v2h4v2h4v2h4v2h4v2h-9v3h2v4h2v2h-2v1h-2v-3h-2v-4h-2v-2h-2v2h-2v2h-1z"/>
+    <path fill="#edfff3" d="M12 11h2v2h4v2h4v2h4v2h-6v-2h-4v-2h-2v7h-2z"/>`,'clickmark');
+  const recordKey=n=>'arena.clicks.v1.'+n;
+  const localClicks={};
+  function clickBest(n){
+    let count=localClicks[n]||0;
+    try{
+      const saved=Number(localStorage.getItem(recordKey(n)));
+      if(Number.isSafeInteger(saved)&&saved>count)count=saved;
+    }catch{}
+    return count;
+  }
+  function cpsCard(){
+    const best=clickBest(seconds);
+    return `<button class="arc-cps-card" data-arc-game="cps">
+      <span class="cps-art">${clickMark()}</span>
+      <span class="cps-copy"><strong>CPS Test</strong><span>How many clicks per second can you get?</span></span>
+      <span class="cps-tag">${best?'Best · '+(best/seconds).toFixed(2)+' CPS in '+seconds+'s':'1–30 seconds'}</span>
+      <svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+    </button>`;
+  }
+  function startClicks(){
+    stop();
+    game=null;mode='cps';
+    const run=cps={phase:'ready',count:0,start:0,seconds,bins:Array(seconds).fill(0)};
+    root.innerHTML=`<div class="arc-play cps-play" style="--arc:#70e7d6">
+      <div class="arc-head"><button id="arc-home">All games</button><h2>CPS Test</h2><button id="arc-reset">Reset</button></div>
+      <div class="cps-options" role="group" aria-label="Test duration">${durations.map(n=>`<button data-cps-seconds="${n}" aria-pressed="${n===seconds}" aria-label="${n} ${n===1?'second':'seconds'}">${n}s</button>`).join('')}</div>
+      <div class="cps-panel">
+        <div class="cps-stats">
+          <span><b id="arc-cps-time">${seconds.toFixed(1)}s</b>Time left</span>
+          <span><b id="arc-cps-count">0</b>Clicks</span>
+          <span><b id="arc-cps-rate">0.00</b>Clicks / sec</span>
+          <span><b id="arc-cps-best">${(clickBest(seconds)/seconds).toFixed(2)}</b>Best CPS</span>
+        </div>
+        <div class="cps-track"><i id="arc-cps-fill"></i></div>
+        <button id="arc-cps-pad" aria-label="Click or tap to start" aria-describedby="arc-cps-info">
+          <span class="cps-center">${clickMark()}<strong id="arc-cps-title">Click or tap to start</strong><span id="arc-cps-sub">Your first click starts the timer</span></span>
+        </button>
+      </div>
+      <div class="cps-foot"><span id="arc-cps-info" role="status">Click inside the pad as fast as you can for ${seconds} ${seconds===1?'second':'seconds'}.</span>
+      <button id="arc-cps-again" class="arc-primary" hidden>Try again</button></div>
+    </div>`;
+    node('home').onclick=picker;
+    const reset=()=>{startClicks();node('cps-pad').focus({preventScroll:true});};
+    node('reset').onclick=reset;
+    node('cps-again').onclick=reset;
+    for(const b of root.querySelectorAll('[data-cps-seconds]')){
+      b.onclick=()=>{
+        if(run.phase==='running')return;
+        seconds=Number(b.dataset.cpsSeconds);
+        startClicks();
+        root.querySelector('[data-cps-seconds="'+seconds+'"]').focus({preventScroll:true});
+      };
+    }
+    const pad=node('cps-pad');
+    pad.onkeydown=e=>{if(e.repeat&&(e.key===' '||e.key==='Enter'))e.preventDefault();};
+    pad.oncontextmenu=e=>e.preventDefault();
+    pad.onclick=e=>{
+      if(!visible()||document.hidden||modal()||run!==cps||run.phase==='done'||(e.button!=null&&e.button!==0))return;
+      const now=performance.now();
+      if(run.phase==='ready'){
+        run.start=now;run.phase='running';
+        for(const b of root.querySelectorAll('[data-cps-seconds]'))b.disabled=true;
+        pad.classList.add('cps-active');
+        pad.setAttribute('aria-label','Click or tap');
+        node('cps-info').textContent='Keep clicking until the timer runs out.';
+        node('cps-sub').textContent='Keep going!';
+        frame=window.requestAnimationFrame(clickFrame);
+      }
+      const elapsed=now-run.start;
+      if(elapsed>=1000*run.seconds){finishClicks();return;}
+      run.bins[Math.floor(elapsed/1000)]++;
+      run.count++;
+      node('cps-count').textContent=String(run.count);
+      node('cps-title').textContent=String(run.count);
+      showClicks(elapsed);
+      if(e.detail>0&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+        const bounds=pad.getBoundingClientRect();
+        const dot=document.createElement('i');
+        dot.className='cps-ring';
+        dot.style.left=(e.clientX-bounds.left)+'px';
+        dot.style.top=(e.clientY-bounds.top)+'px';
+        dot.onanimationend=()=>dot.remove();
+        pad.append(dot);
+        if(pad.children.length>14)pad.children[1].remove();
+      }
+    };
+  }
+  function showClicks(ms){
+    const duration=cps.seconds*1000;
+    node('cps-time').textContent=(Math.ceil(Math.max(0,duration-ms)/100)/10).toFixed(1)+'s';
+    node('cps-rate').textContent=(cps.count*1000/Math.max(1000,ms)).toFixed(2);
+    node('cps-fill').style.transform='scaleX('+cap(1-ms/duration)+')';
+  }
+  function clickFrame(){
+    frame=null;
+    if(!cps||cps.phase!=='running'||!visible())return;
+    const ms=performance.now()-cps.start;
+    if(ms>=cps.seconds*1000){finishClicks();return;}
+    showClicks(ms);
+    frame=window.requestAnimationFrame(clickFrame);
+  }
+  function finishClicks(){
+    if(cps?.phase!=='running')return;
+    stop();cps.phase='done';
+    const {count,seconds,bins}=cps;
+    const best=clickBest(seconds);
+    const improved=count>best;
+    let saved=true;
+    if(improved){
+      localClicks[seconds]=count;
+      try{localStorage.setItem(recordKey(seconds),String(count));}catch{saved=false;}
+    }
+    restore();records.games++;save();
+    const rate=(count/seconds).toFixed(2);
+    showClicks(seconds*1000);
+    node('cps-best').textContent=(Math.max(count,best)/seconds).toFixed(2);
+    const pad=node('cps-pad');
+    pad.disabled=true;
+    pad.classList.remove('cps-active');pad.classList.add('cps-complete');
+    pad.setAttribute('aria-label',rate+' clicks per second');
+    const peak=Math.max(...bins);
+    const result=improved?'New personal best':count===best?'Matched your best':'Time’s up';
+    pad.innerHTML=`<span class="cps-center"><span class="cps-result">${result}</span><strong>${rate} CPS</strong>
+      <span>${count} ${count===1?'click':'clicks'} in ${seconds} ${seconds===1?'second':'seconds'}</span>
+      ${seconds===1?'':`<span class="cps-bars" aria-hidden="true">${bins.map((n,i)=>`<i title="${i+1}s · ${n} clicks" style="height:${Math.max(5,100*n/peak)}%"></i>`).join('')}</span>`}
+      </span>`;
+    for(const b of root.querySelectorAll('[data-cps-seconds]'))b.disabled=false;
+    node('cps-info').textContent=rate+' CPS'+(seconds>1?' · Fastest second '+peak+' clicks':'')+(saved?'':' · Saved for this session only');
+    node('cps-again').hidden=false;
+  }
+
+  function clearCpsRoute(){
+    if(window.location?.hash==='#cps')window.history.replaceState(null,'',window.location.pathname+window.location.search);
+  }
   function picker() {
+    if(cps)clearCpsRoute();
+    cps=null;
     stop(); game = null; mode = null; restore();
     const labels = { race: records.races+(records.races===1?' win':' wins'), survival: 'Best · '+records.streak+(records.streak===1?' word':' words'), boss: Math.min(6,records.unlocked)+' / 6 defeated', falling:'Best · '+records.drops+' cleared' };
     root.innerHTML = `<div class="arc-head"><h2>Arcade</h2><span>${records.games} ${records.games===1?'game':'games'} played</span></div>
+      ${cpsCard()}
       <div class="arc-grid">${Object.entries(MODES).map(([k,[title,desc,color]])=>`
         <button class="arc-card" style="--arc:${color}" data-arc-game="${k}">
           ${picture(k)}<span class="arc-copy"><strong>${title}</strong><span>${desc}</span><small>${labels[k]}</small></span>
@@ -92,6 +237,11 @@
   }
 
   function setup(key) {
+    if(key==='cps'){
+      if(window.location?.protocol==='https:')window.history.replaceState(null,'','#cps');
+      startClicks();
+      return;
+    }
     stop(); mode = key;
     const bossGoal = Math.ceil(30 * levels[chosen.level] / 12);
     game = {
@@ -382,6 +532,8 @@
   }
   function visibility(){ if(document.hidden) pause(); }
   function close() {
+    if(cps)clearCpsRoute();
+    cps=null;
     stop();
     document.removeEventListener('keydown',keydown);
     document.removeEventListener('visibilitychange',visibility);
@@ -398,5 +550,9 @@
     document.addEventListener('visibilitychange',visibility);
     window.addEventListener('blur',pause);
   }
-  window.ArenaArcade={open,close,pause};
+  function openClicks(){
+    if(!visible())open();
+    if(!cps)setup('cps');
+  }
+  window.ArenaArcade={open,close,pause,openClicks};
 })();

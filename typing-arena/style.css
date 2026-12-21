@@ -334,3 +334,36 @@ td:last-child{color:var(--mute);font-size:.83rem}
   .metrics{gap:9px}
   #restart{width:30px}
 }
+
+/* Typing speed alongside WPM, measured from correct characters. */
+#typingCps{font-variant-numeric:tabular-nums}
+@media(max-width:900px){
+  .metrics{gap:12px}
+  .metrics>div{gap:6px}
+  #utilities{gap:5px}
+}
+@media(max-width:780px){
+  .metrics .divider,.speed .icon,.accuracy .icon{display:none}
+  .metrics{gap:16px}
+  #score{gap:12px 5px}
+  #score>div{width:23%;font-size:.86rem}
+  #score b{font-size:1.35rem}
+}
+@media(max-width:575px){
+  .metrics{gap:11px}
+  #timeMetric .icon{display:none}
+  .metrics>div{gap:4px}
+  #score>div:nth-child(n+5){width:30%}
+}
+@media(max-width:480px){
+  .meta{height:auto;flex-wrap:wrap;gap:6px}
+  .metrics{width:100%;justify-content:space-between;font-size:1.05rem}
+  #utilities{width:100%;justify-content:space-between;min-height:32px}
+  #utilities button{height:32px}
+  #utilities #language{font-size:.88rem}
+  #score>div{font-size:.8rem}
+  #score b{font-size:1.24rem}
+}
+@media(max-width:480px){
+  #utilities #lists{left:0;right:auto;top:37px}
+}

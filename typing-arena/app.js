@@ -338,10 +338,14 @@ function paint(previous=round.cursor) {
   updateNotice();
   guide();
 }
+function characterSpeed(stats) {
+  return (stats.correct*1000/Math.max(1000,stats.ms)).toFixed(2);
+}
 function updateStats() {
   const s=round.metrics(performance.now());
   $('countdown').textContent=round.limit?Math.ceil((round.limit-s.ms)/1000)+'s':(round.cursor+1)+'/'+round.words.length;
   $('wpm').textContent=s.ms?s.wpm:'0';
+  $('typingCps').textContent=characterSpeed(s);
   $('accuracy').textContent=s.accuracy+'%';
   session.pace(s);
   if (round.state==='running') pets.react(s.wpm,s.accuracy);
@@ -445,7 +449,8 @@ function showResult() {
   $('summary').textContent=key;
   $('personalBest').hidden=!record;
   const seconds=stats.ms/1000;
-  $('score').replaceChildren(metric('WPM',stats.wpm),metric('Accuracy',stats.accuracy+'%'),metric('Raw WPM',stats.raw),metric(round.code?'Lines correct':'Words correct',stats.complete),metric('Errors',stats.errors),metric('Time',(Number.isInteger(seconds)?seconds:seconds.toFixed(1))+'s'));
+  $('score').replaceChildren(metric('WPM',stats.wpm),metric('CPS',characterSpeed(stats)),metric('Accuracy',stats.accuracy+'%'),metric('Raw WPM',stats.raw),metric(round.code?'Lines correct':'Words correct',stats.complete),metric('Errors',stats.errors),metric('Time',(Number.isInteger(seconds)?seconds:seconds.toFixed(1))+'s'));
+  $('score').children[1].title='Correct characters per second';
   $('mistakes').hidden=!round.mistakes.size;
   $('mistakes').lastChild.textContent='Practice mistakes ('+round.mistakes.size+')';
   $('resultTitle').focus({preventScroll:true});
@@ -694,8 +699,13 @@ body.dataset.page='practice';
 studio.init();pets.init();coach.init();
 updatePrefs();
 newTest();
-if(window.ArenaRooms.shouldOpen())go('rooms');
+function openCpsRoute(){
+  go('arcade');window.ArenaArcade.openClicks();
+}
+if(window.location?.hash==='#cps')openCpsRoute();
+else if(window.ArenaRooms.shouldOpen())go('rooms');
 window.addEventListener('hashchange',()=>{
+  if(window.location?.hash==='#cps'){openCpsRoute();return;}
   if(currentPage==='rooms')window.ArenaRooms.loadInvite();
   else if(window.ArenaRooms.shouldOpen())go('rooms');
 });
