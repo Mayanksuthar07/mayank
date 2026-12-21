@@ -74,3 +74,12 @@
 #rooms .rm-kind{margin:16px 0 10px;max-width:420px}
 #rooms .rm-kind button{justify-content:center}
 @media(max-width:480px){#rooms .rm-kind button{padding:8px 5px;font-size:.87rem}#rooms .rm-kind svg{display:none}}
+
+#rooms #rmLink{display:inline-flex;align-items:center;gap:9px}
+#rooms #rmNotice:empty{display:none}
+#rooms #rmNotice{overflow-wrap:anywhere;margin:0 0 15px}
+#rooms #rmCode{font-variant-numeric:tabular-nums}
+#rooms #rmNotice input{letter-spacing:0}
+#rooms .rm-help{padding:10px 12px}
+#rooms .rm-ticket + .rm-hint{margin-bottom:16px}
+@media(max-width:540px){#rooms .rm-fields{margin:12px 0}#rooms .rm-hint{font-size:.91rem;margin:10px 0 15px}}

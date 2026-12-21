@@ -694,4 +694,6 @@ body.dataset.page='practice';
 studio.init();pets.init();coach.init();
 updatePrefs();
 newTest();
+if(window.ArenaRooms.shouldOpen())go('rooms');
+window.addEventListener('hashchange',()=>{if(window.ArenaRooms.shouldOpen()&&currentPage!=='rooms')go('rooms');});
 })();

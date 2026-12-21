@@ -58,7 +58,7 @@ class RoomHub {
     this.nextGC=now+5000;
   }
   advance(r,now) {
-    r.players=r.players.filter(p=>now-p.seen<35000);
+    r.players=r.players.filter(p=>now-p.seen<600000);
     if(!r.players.length) return;
     const racers=r.players.filter(p=>!p.out);
     if(r.phase==='race' && now>=r.end+GRACE) {
@@ -168,121 +168,57 @@ function svg(name) {
   return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+glyph[name]+'"/></svg>';
 }
 const modeName=mode=>mode==='duel'?'1v1 duel':'Battle royale';
-// GitHub Pages has no application server. The creating tab runs the room.
-// Signaling starts only when a player deliberately creates or joins an online match.
-const peerPrefix='ta-mayank-v2-';
-const netHint='Connection failed. Check the room code and your network, or try Same browser.';
-function validateRoom(data,code) {
-  // A remote host controls the reply. Validate fields before the UI formats any of them.
-  const num=n=>Number.isSafeInteger(n)&&n>=0;
-  const slot=n=>num(n)&&n<=1000000;
-  const list=(a,test,max=8)=>Array.isArray(a)&&a.length<=max&&a.every(test);
-  const nameOk=n=>typeof n==='string'&&n.length<=16&&cleanName(n)===n;
-  const row=p=>p&&nameOk(p.name)&&slot(p.slot)&&[p.correct,p.errors,p.wpm,p.accuracy].every(num);
-  const mode=m=>['duel','royale'].includes(m);
-  const result=s=>s&&num(s.round)&&(s.match==null||num(s.match))&&list(s.rows,row);
-  check(data&&data.code===code&&mode(data.mode)&&['lobby','race','break','finished'].includes(data.phase)&&
-    [data.round,data.match,data.serverTime].every(num)&&slot(data.host)&&slot(data.you)&&
-    [data.next,data.start,data.end].every(v=>v===undefined||num(v))&&
-    (data.winner==null||slot(data.winner))&&typeof data.text==='string'&&data.text.length<=1400&&
-    list(data.players,row)&&data.players.some(p=>p.slot===data.you)&&list(data.history,result)&&list(data.previous,result)&&
-    list(data.records,p=>p&&nameOk(p.name)&&num(p.wpm)&&num(p.accuracy)&&mode(p.mode),10),
-    'This room returned an invalid score. Try another room.',404);
-  return data;
-}
-function peerTransport(data,lost){
-  const hosting=data.action==='create';
-  const hub=hosting?new RoomHub():null;
-  const initial=hosting?hub.request(data):null;
-  const code=initial?.code||data.code;
-  const peer=new window.Peer(hosting?peerPrefix+code:peerPrefix+'p-'+random(16),{secure:true,debug:0});
-  const clients=new Set(),pending=new Map();
-  let seq=0,link,closed=false,connected=false,resolveReady,rejectReady;
-  const ready=new Promise((ok,fail)=>{resolveReady=ok;rejectReady=fail;});
-  const timeout=setTimeout(()=>stop(netHint),14500);
-  function stop(reason) {
-    if(closed)return;
-    closed=true;
-    clearTimeout(timeout);
-    const error=Object.assign(new Error(reason),{status:404});
-    rejectReady(error);
-    for(const r of pending.values()){clearTimeout(r.timer);r.reject(error);}
-    pending.clear();
-    peer.destroy();
-    if(connected&&reason)lost(reason);
-  }
-  function finish(){
-    if(closed)return;
-    clearTimeout(timeout);connected=true;resolveReady();
-  }
-  peer.on('error',e=>{
-    if(closed)return;
-    if(connected&&hosting&&['peer-unavailable','webrtc'].includes(e.type))return;
-    stop(e.type==='peer-unavailable'?'Host not found. Check the code and ask the host to keep this room open.':netHint);
-  });
-  peer.on('disconnected',()=>{if(!closed&&!peer.destroyed)stop('Lost the online connection. Open another room to play again.');});
-  peer.on('connection',c=>{
-    if(!hosting||closed||clients.size>=12){c.close();return;}
-    clients.add(c);
-    const visitor=random(32,'0123456789abcdef');
-    let since=0,hits=0;
-    const joinLimit=setTimeout(()=>c.close(),18000);
-    function detach(){
-      clearTimeout(joinLimit);
-      if(!clients.delete(c)||closed)return;
-      try{hub.request({action:'leave',token:visitor,code});}catch{}
-    }
-    c.on('close',detach);
-    c.on('error',()=>{detach();c.close();});
-    c.on('data',msg=>{
-      if(closed||!clients.has(c))return;
-      const now=Date.now();
-      if(now-since>1000){hits=0;since=now;}
-      if(++hits>16||!Number.isSafeInteger(msg?.id)||!['join','poll','leave'].includes(msg?.action)){
-        detach();c.close();return;
-      }
-      const {id,action,match,round,correct,errors,name}=msg;
-      let response;
-      try{
-        check(action!=='join'||(typeof name==='string'&&name.length<=16),'Choose a shorter nickname.');
-        response={id,room:hub.request({action,match,round,correct,errors,name,code,token:visitor})};
-        clearTimeout(joinLimit);
-      }catch(e){response={id,error:e.message,status:e.status||400};}
-      if(c.open)c.send(response);
-    });
-  });
-  peer.on('open',()=>{
-    if(closed||connected)return;
-    if(hosting){finish();return;}
-    link=peer.connect(peerPrefix+code,{serialization:'json',reliable:true});
-    if(!link)return stop(netHint);
-    link.on('open',finish);
-    link.on('error',()=>stop(netHint));
-    link.on('close',()=>stop('The host disconnected. Ask them to create a new room.'));
-    link.on('data',reply=>{
-      const r=pending.get(reply?.id);
-      if(!r)return;
-      clearTimeout(r.timer);pending.delete(reply.id);
-      if(reply.error){r.reject(Object.assign(new Error(String(reply.error).slice(0,140)),{status:Number(reply.status)||400}));return;}
-      try{r.resolve(validateRoom(reply.room,code));}catch{r.reject(Object.assign(new Error('Invalid room data. Please join another room.'),{status:404}));}
-    });
-  });
+const apiURL='https://typing-arena-rooms-mayank.netlify.app/arena-rooms';
+const netHint='Could not reach the room service. Check your internet connection and try again.';
+function onlineTransport(){
+  let closed=false;
+  const pending=new Set();
   return {
-    async call(packet){
-      if(closed)throw Object.assign(new Error('Room closed.'),{status:404});
-      if(!connected)await ready;
-      if(hosting)return packet.action==='create'?{...initial,serverTime:Date.now()}:hub.request(packet);
-      if(!link?.open)throw Object.assign(new Error('Connection closed.'),{status:404});
-      const {action,match,round,correct,errors,name}=packet;
-      const id=++seq;
-      return new Promise((resolve,reject)=>{
-        const timer=setTimeout(()=>{pending.delete(id);reject(Object.assign(new Error(netHint),{status:404}));},6500);
-        pending.set(id,{timer,resolve,reject});
-        link.send({id,action,match,round,correct,errors,name});
-      });
+    async call(data){
+      const leaving=data.action==='leave';
+      const ctrl=new AbortController();
+      if(!leaving)pending.add(ctrl);
+      const timer=setTimeout(()=>ctrl.abort(),data.action==='poll'?7500:14000);
+      try{
+        const response=await window.fetch(apiURL,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},credentials:'omit',
+          referrerPolicy:'no-referrer',cache:'no-store',body:JSON.stringify(data),signal:ctrl.signal,keepalive:leaving});
+        const reply=await response.json().catch(()=>({}));
+        if(!response.ok)throw Object.assign(new Error(reply.error||(response.status===429?'Too many requests. Wait a minute, then retry.':netHint)),{status:response.status});
+        if(closed&&!leaving)throw new Error('Room closed.');
+        if(!leaving&&(!reply||!Array.isArray(reply.players)||!reply.players.some(p=>p.slot===reply.you)||!/^([A-Z2-9]{6})$/.test(reply.code)))throw new Error(netHint);
+        return reply;
+      }finally{pending.delete(ctrl);clearTimeout(timer);}
     },
-    close(){stop('');}
+    close(){closed=true;for(const c of pending)c.abort();pending.clear();}
   };
+}
+function normalizedCode(raw){
+  const value=String(raw||'').trim();
+  const m=value.match(/(?:#|[?&])room=([a-z2-9]{6})(?:$|[&\s])/i);
+  return (m?m[1]:value).replace(/[\s-]+/g,'').toUpperCase();
+}
+function inviteCode(){
+  const hash=window.location?.hash||'';
+  return /^#room=[a-z2-9]{6}$/i.test(hash)?normalizedCode(hash):'';
+}
+function clearInvite(){
+  if(inviteCode())window.history?.replaceState(null,'','#multiplayer');
+}
+function inviteUrl(){
+  return window.location.origin+window.location.pathname+'?v=3#room='+room.code;
+}
+const sessionKey='typingArena.online.v3';
+function forget(){try{window.sessionStorage.removeItem(sessionKey);}catch{}}
+function memo(){
+  if(!online||!room)return;
+  try{window.sessionStorage.setItem(sessionKey,JSON.stringify({name,token,code:room.code,awards:[...awarded],time:Date.now()}));}catch{}
+}
+function remembered(){
+  try{
+    const m=JSON.parse(window.sessionStorage.getItem(sessionKey)||'null');
+    if(m&&Date.now()-m.time<540000&&/^[a-f0-9]{32}$/.test(m.token)&&/^[A-Z2-9]{6}$/.test(m.code))return m;
+  }catch{}
+  return null;
 }
 function tabTransport(code,hub,disconnected){
   const bc=new BroadcastChannel('typing-arena.v2.'+code);
@@ -329,20 +265,21 @@ const activePlayer=()=>room?.players.find(p=>p.slot===room.you);
 function setNote(note){
   if(el('rmNotice')) el('rmNotice').textContent=note;
 }
-function disconnect(){
+function disconnect(leave=true){
   generation++;
   clearTimeout(syncTimer);clearInterval(clockTimer);
   if(transport){
-    if(room){
+    if(room&&leave){
+      if(online)forget();
       try{transport.call({action:'leave',code:room.code,token}).catch(()=>{});}catch{}
     }
     transport.close();
   }
   transport=room=null;if(online)records=[];version='';clockOffset=0;awarded.clear();attempt=0;
 }
-function close(){
+function close(keep=false){
   visible=false;
-  disconnect();
+  disconnect(!keep||!online);
   if(el('rooms')) el('rooms').replaceChildren();
 }
 function back(note=''){
@@ -350,7 +287,7 @@ function back(note=''){
   if(visible) menu(note);
 }
 function canConnect(){
-  return window.location?.protocol==='https:'&&typeof window.Peer==='function'&&typeof window.RTCPeerConnection==='function';
+  return window.location?.protocol==='https:'&&typeof window.fetch==='function';
 }
 function open(){
   if(visible) return;
@@ -359,6 +296,16 @@ function open(){
   hostHub ||= new RoomHub();
   records=online?[]:hostHub.records;
   menu();
+  const code=inviteCode(),saved=online?remembered():null;
+  if(code){
+    el('rmCode').value=code;
+    setNote('Invite loaded. Enter your nickname and select Join room.');
+    el('rmName').focus({preventScroll:true});
+  }
+  if(saved&&(!code||saved.code===code)){
+    el('rmName').value=saved.name;el('rmCode').value=saved.code;
+    connect('join',saved);
+  }
 }
 function connection(){
   return '<span class="rm-badge">'+svg(online?'link':'tabs')+(online?'Online friends':'Same browser')+'</span>';
@@ -372,16 +319,16 @@ function menu(note=''){
   const canHost=online||typeof BroadcastChannel==='function';
   el('rooms').innerHTML='<div class="rm-top"><h2>Multiplayer</h2>'+connection()+'</div>'+
     '<div class="rm-options rm-kind"><button id="rmOnline" aria-pressed="'+online+'" '+(canConnect()?'':'disabled')+'>'+svg('link')+'Online friends</button><button id="rmLocal" aria-pressed="'+(!online)+'">'+svg('tabs')+'Same browser</button></div>'+
-    '<p class="rm-hint">'+(online?'Play with trusted friends. PeerJS connects you directly over WebRTC, which can reveal your IP address to other players. Only nicknames and game progress are shared by the app.':'Open this page in another tab of the same browser profile to join a local match.')+'</p>'+
+    '<p class="rm-hint">'+(online?'Create a room or enter a friend’s code. You can play on different devices and networks.':'Open this page in another tab of the same browser profile to join a local match.')+'</p>'+
     '<div class="rm-fields"><label for="rmName">Your nickname</label><input id="rmName" type="text" placeholder="Player name" maxlength="16" spellcheck="false" autocomplete="off"></div>'+
-    '<div class="rm-grid"><div class="rm-card"><h3>Create a room</h3><div class="rm-options">'+
+    '<p id="rmNotice" role="status" aria-live="polite"></p><div class="rm-grid"><div class="rm-card"><h3>Create a room</h3><div class="rm-options">'+
     ['duel','royale'].map(m=>'<button type="button" data-room-mode="'+m+'" aria-pressed="'+(lastMode===m)+'">'+svg(m)+'<span>'+modeName(m)+'<small>'+(m==='duel'?'2 players':'3–8 players')+'</small></span></button>').join('')+
     '</div><button class="primary" id="rmHost">Create room</button></div>'+
     '<form id="rmJoinForm" class="rm-card"><h3>Join a room</h3><label for="rmCode">Six-character code</label>'+
-    '<input id="rmCode" maxlength="6" placeholder="ABC234" spellcheck="false" autocomplete="off" autocapitalize="characters"><button id="rmJoin" class="secondary">Join room</button></form></div>'+
-    '<p id="rmNotice" role="status"></p><div class="rm-help">'+
-    (online?'Choose a nickname, then create a room and share its code. The host must keep the tab open. Some networks block direct connections.':
-    'Keep the host tab open. For separate devices, choose Online friends in a browser that supports WebRTC.')+
+    '<input id="rmCode" maxlength="256" autocomplete="off" autocorrect="off" enterkeyhint="go" placeholder="ABC234" spellcheck="false" autocomplete="off" autocapitalize="characters"><button id="rmJoin" class="secondary">Join room</button></form></div>'+
+    '<div class="rm-help">'+
+    (online?'Share the invite only with friends. The room service uses nicknames and game progress. Rooms expire after one hour.':
+    'Keep the host tab open. For separate devices, choose Online friends on the live site.')+
     '</div>'+board();
   el('rmName').value=name;
   function selectConnection(on){
@@ -398,27 +345,36 @@ function menu(note=''){
     el('rooms').querySelectorAll('[data-room-mode]').forEach(m=>m.setAttribute('aria-pressed',String(m===b)));
   });
   el('rmHost').onclick=()=>connect('create');
+  el('rmCode').oninput=e=>{
+    const v=normalizedCode(e.target.value);
+    if(v!==e.target.value)e.target.value=v;
+    setNote('');
+  };
+  el('rmCode').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();connect('join');}};
   el('rmJoinForm').onsubmit=e=>{e.preventDefault();connect('join');};
-  el('rmName').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();el('rmHost').click();}};
+  el('rmName').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();connect(el('rmCode').value.trim()?'join':'create');}};
   el('rmHost').disabled=el('rmJoin').disabled=!canHost;
   setNote(canHost?note:'This browser does not support shared tabs. Try another browser.');
 }
-async function connect(action) {
+async function connect(action,resume=null) {
   if(el('rmHost').disabled) return;
   try{name=cleanName(el('rmName').value);}catch(e){el('rmName').focus();setNote(e.message);return;}
-  const code=el('rmCode').value.trim().toUpperCase();
+  const code=normalizedCode(el('rmCode').value);
   if(action==='join' && !/^[A-Z2-9]{6}$/.test(code)){
     setNote('Enter the six-character code from your host.');el('rmCode').focus();return;
   }
-  el('rmHost').disabled=el('rmJoin').disabled=true;setNote('Connecting…');
+  el('rmHost').disabled=el('rmJoin').disabled=true;
+  el(action==='create'?'rmHost':'rmJoin').textContent=action==='create'?'Creating…':resume?'Rejoining…':'Joining…';
+  setNote('Connecting…');
   const gen=++generation;
   try{
-    token=random(32,'0123456789abcdef');
+    token=resume?.token||random(32,'0123456789abcdef');
+    if(resume)awarded=new Set(resume.awards||[]);
     const data={action,code,name,mode:lastMode,token};
     let reply;
     const t=Date.now();
     if(online){
-      transport=peerTransport(data,msg=>{if(gen===generation)back(msg);});
+      transport=onlineTransport();
       reply=await transport.call(data);
     }else if(action==='create'){
       reply=hostHub.request(data);
@@ -428,19 +384,22 @@ async function connect(action) {
       reply=await transport.call(data);
     }
     if(gen!==generation) return;
-    accept(reply,t);
+    clearInvite();accept(reply,t);
     clockTimer=setInterval(clock,90);
     schedule();
   }catch(e) {
     if(gen!==generation)return;
     disconnect();
+    if(resume&&e.status===404)forget();
     menu(e.status||!online?e.message:netHint);
     el('rmCode').value=code;
+    el('rmNotice')?.scrollIntoView?.({block:'nearest'});
   }
 }
 function schedule(){
   clearTimeout(syncTimer);
-  syncTimer=setTimeout(()=>sync(),room.phase==='race'?330:room.phase==='break'?550:1000);
+  const delay=online?(room.phase==='race'?480:room.phase==='finished'?2200:room.phase==='break'?850:1300):(room.phase==='race'?330:room.phase==='break'?550:1000);
+  syncTimer=setTimeout(()=>sync(),document.hidden&&online&&room.phase!=='race'?Math.max(delay,3800):delay);
 }
 let inFlight=0;
 async function sync(action='poll'){
@@ -448,6 +407,8 @@ async function sync(action='poll'){
   if(inFlight===generation && action==='poll') return;
   clearTimeout(syncTimer);
   const gen=generation,t=Date.now(),ticket=++attempt;
+  const command=el(action==='start'?'rmStart':action==='reset'?'rmReset':'__none');
+  if(command)command.disabled=true;
   inFlight=gen;
   try{
     const reply=await transport.call({action,code:room.code,token,match:room.match,round:room.round,correct:typed,errors});
@@ -456,9 +417,11 @@ async function sync(action='poll'){
   }catch(e){
     if(gen!==generation || ticket!==attempt)return;
     if(e.status===404)return back(e.message);
+    if(e.status===409&&action==='poll')return;
     setNote(e.status?e.message:'Connection interrupted. Reconnecting…');
   }finally{
     if(gen===generation && ticket===attempt){
+      if(command)command.disabled=false;
       inFlight=0;
       if(room)schedule();
     }
@@ -466,7 +429,7 @@ async function sync(action='poll'){
 }
 function accept(next,started) {
   const diff=next.serverTime-(started+Date.now())/2;
-  if(!room||Date.now()-started<1200) clockOffset=online&&next.host!==next.you?diff:0;
+  if(!room||Date.now()-started<1200) clockOffset=online?diff:0;
   room=next;
   records=room.records;
   for(const result of [...room.previous,...room.history]){
@@ -476,11 +439,12 @@ function accept(next,started) {
     const row=result.rows.find(p=>p.slot===room.you);
     if(row?.correct) window.arenaAward?.({name:room.mode==='duel'?'Duel':'Battle royale',wpm:row.wpm,accuracy:row.accuracy,correct:row.correct,errors:row.errors,ms:DURATION});
   }
+  memo();
   const key=[room.match,room.phase,room.round,room.host,room.players.map(p=>p.slot).join('.'),
     room.phase==='finished'?JSON.stringify(room.records):''].join('-');
   if(version!==key){
     const roundTag=room.match+'/'+room.round;
-    if(room.phase==='race' && el('rmRace')?.dataset.round!==roundTag) {typed=0;errors=0;lastMiss=false;}
+    if(room.phase==='race' && el('rmRace')?.dataset.round!==roundTag) {typed=activePlayer()?.correct||0;errors=activePlayer()?.errors||0;lastMiss=false;}
     version=key;render();
   }
   clock();
@@ -490,8 +454,8 @@ function render(){
   const count=room.players.length, min=room.mode==='duel'?2:3;
   let html='<div class="rm-top"><h2>'+title+'</h2><button id="rmLeave" class="secondary">Leave room</button></div>';
   if(lobby){
-    html+='<div class="rm-ticket"><div><p>Room code</p><button id="rmCopy" aria-label="Copy room code">'+escapeText(room.code)+' '+svg('copy')+'</button></div>'+connection()+'</div>'+
-      '<p class="rm-hint">'+(online?'Share this site and code with trusted friends. Keep the host tab open until the match ends.':'Keep the host tab open. Join with this code in another tab of the same browser.')+'</p>'+
+    html+='<div class="rm-ticket"><div><p>Room code</p><button id="rmCopy" aria-label="Copy room code">'+escapeText(room.code)+' '+svg('copy')+'</button></div>'+(online?'<button id="rmLink" class="secondary">'+svg('link')+'Copy invite link</button>':connection())+'</div>'+
+      '<p class="rm-hint">'+(online?'Send the invite link or six-character code to your friends. The host starts the match once everyone joins.':'Keep the host tab open. Join with this code in another tab of the same browser.')+'</p>'+
       '<div class="rm-roster">'+room.players.map(p=>'<div><span>'+escapeText(p.name)+(p.slot===room.you?' (you)':'')+'</span><small>'+(p.slot===room.host?'Host':'Ready')+'</small></div>').join('')+'</div>'+
       '<div class="rm-top rm-ready"><p>'+(count<min?'Waiting for '+(min-count)+' more player'+(min-count===1?'':'s'):host?'Everyone is ready':'Waiting for the host')+'</p>'+
       (host?'<button class="primary" id="rmStart" '+(count<min?'disabled':'')+'>Start match</button>':'')+'</div>'+
@@ -517,6 +481,11 @@ function render(){
   }
   el('rooms').innerHTML=html+'<p id="rmNotice" role="status"></p>';
   el('rmLeave').onclick=()=>back();
+  if(el('rmLink')) el('rmLink').onclick=async()=>{
+    const url=inviteUrl();
+    try{await navigator.clipboard.writeText(url);setNote('Invite link copied.');}
+    catch{const field=document.createElement('input');field.readOnly=true;field.value=url;field.setAttribute('aria-label','Invite link');el('rmNotice')?.replaceChildren(field);field.select();}
+  };
   if(el('rmCopy')) el('rmCopy').onclick=async()=>{
     const code=room.code;
     try{await navigator.clipboard.writeText(code);setNote('Code copied.');}
@@ -541,14 +510,25 @@ function attachTyping(){
     e.preventDefault();
     if(!e.repeat) respond(e.key);
   };
+  let committed='';
+  function commit(text){
+    if(typeof text!=='string'||text.length>24)return;
+    for(const letter of text)respond(letter);
+  }
+  entry.oncompositionend=e=>{
+    committed=e.data||'';
+    commit(committed);entry.value='';
+    setTimeout(()=>{committed='';},0);
+  };
+  entry.onfocus=()=>{if(window.matchMedia?.('(pointer: coarse)').matches)setTimeout(()=>entry.scrollIntoView?.({block:'center'}),300);};
   entry.onbeforeinput=e=>{
     if(!e.cancelable||e.isComposing)return;
     e.preventDefault();
-    if(e.inputType==='insertText')respond(e.data);
+    if(e.inputType==='insertText'&&!(committed&&e.data===committed))commit(e.data);
   };
   entry.oninput=e=>{
     if(e.isComposing)return;
-    if(e.inputType==='insertText'||e.inputType==='insertCompositionText')respond(e.data);
+    if((e.inputType==='insertText'||e.inputType==='insertCompositionText')&&!(committed&&e.data===committed))commit(e.data);
     entry.value='';
   };
   entry.onpaste=entry.ondrop=e=>e.preventDefault();
@@ -593,8 +573,10 @@ function clock(){
     el('rmSpeed'+metrics.slot).textContent=metrics.wpm+' WPM';
   }
 }
-window.addEventListener('pagehide',()=>{if(visible)close();});
+window.addEventListener('pagehide',()=>{if(visible)close(true);});
+window.addEventListener('online',()=>{if(visible&&room&&online)sync();});
+document.addEventListener('visibilitychange',()=>{if(visible&&room&&online&&!document.hidden)sync();});
 window.addEventListener('pageshow',e=>{if(e.persisted&&el('rooms')&&!el('rooms').hidden&&!visible)open();});
 window.addEventListener('resize',()=>{if(visible&&room?.phase==='race')paint();});
-window.ArenaRooms={open,close};
+window.ArenaRooms={open,close,hasInvite:()=>!!inviteCode(),shouldOpen:()=>!!inviteCode()||window.location?.hash==='#multiplayer'||!!remembered()};
 })();
