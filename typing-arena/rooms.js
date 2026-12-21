@@ -205,7 +205,7 @@ function clearInvite(){
   if(inviteCode())window.history?.replaceState(null,'','#multiplayer');
 }
 function inviteUrl(){
-  return window.location.origin+window.location.pathname+'?v=3#room='+room.code;
+  return window.location.origin+window.location.pathname+'?v=3.1#room='+room.code;
 }
 const sessionKey='typingArena.online.v3';
 function forget(){try{window.sessionStorage.removeItem(sessionKey);}catch{}}
@@ -284,7 +284,7 @@ function close(keep=false){
 }
 function back(note=''){
   disconnect();
-  if(visible) menu(note);
+  if(visible){menu(note);if(inviteCode())loadInvite();}
 }
 function canConnect(){
   return window.location?.protocol==='https:'&&typeof window.fetch==='function';
@@ -298,14 +298,26 @@ function open(){
   menu();
   const code=inviteCode(),saved=online?remembered():null;
   if(code){
-    el('rmCode').value=code;
-    setNote('Invite loaded. Enter your nickname and select Join room.');
-    el('rmName').focus({preventScroll:true});
+    loadInvite();
   }
   if(saved&&(!code||saved.code===code)){
     el('rmName').value=saved.name;el('rmCode').value=saved.code;
     connect('join',saved);
   }
+}
+function loadInvite(){
+  const code=inviteCode();
+  if(!visible||!code)return;
+  if(room){
+    if(room.code!==code)setNote('Leave this room before joining another. Then open the invite again.');
+    return;
+  }
+  if(!el('rmCode')||!canConnect())return;
+  if(!online)el('rmOnline').click();
+  if(el('rmJoin').disabled)return;
+  el('rmCode').value=code;
+  setNote('Invite loaded. Enter your nickname and select Join room.');
+  (el('rmName').value.trim()?el('rmJoin'):el('rmName')).focus({preventScroll:true});
 }
 function connection(){
   return '<span class="rm-badge">'+svg(online?'link':'tabs')+(online?'Online friends':'Same browser')+'</span>';
@@ -325,7 +337,7 @@ function menu(note=''){
     ['duel','royale'].map(m=>'<button type="button" data-room-mode="'+m+'" aria-pressed="'+(lastMode===m)+'">'+svg(m)+'<span>'+modeName(m)+'<small>'+(m==='duel'?'2 players':'3–8 players')+'</small></span></button>').join('')+
     '</div><button class="primary" id="rmHost">Create room</button></div>'+
     '<form id="rmJoinForm" class="rm-card"><h3>Join a room</h3><label for="rmCode">Six-character code</label>'+
-    '<input id="rmCode" maxlength="256" autocomplete="off" autocorrect="off" enterkeyhint="go" placeholder="ABC234" spellcheck="false" autocomplete="off" autocapitalize="characters"><button id="rmJoin" class="secondary">Join room</button></form></div>'+
+    '<input id="rmCode" maxlength="256" autocomplete="off" autocorrect="off" enterkeyhint="go" placeholder="ABC234" spellcheck="false" autocapitalize="characters"><button id="rmJoin" class="secondary">Join room</button></form></div>'+
     '<div class="rm-help">'+
     (online?'Share the invite only with friends. The room service uses nicknames and game progress. Rooms expire after one hour.':
     'Keep the host tab open. For separate devices, choose Online friends on the live site.')+
@@ -398,8 +410,9 @@ async function connect(action,resume=null) {
 }
 function schedule(){
   clearTimeout(syncTimer);
-  const delay=online?(room.phase==='race'?480:room.phase==='finished'?2200:room.phase==='break'?850:1300):(room.phase==='race'?330:room.phase==='break'?550:1000);
-  syncTimer=setTimeout(()=>sync(),document.hidden&&online&&room.phase!=='race'?Math.max(delay,3800):delay);
+  const delay=online?(room.phase==='race'?480:room.phase==='finished'?2600:room.phase==='break'?850:1450):(room.phase==='race'?330:room.phase==='break'?550:1000);
+
+  syncTimer=setTimeout(()=>sync(),document.hidden&&online&&room.phase==='lobby'?4000:delay);
 }
 let inFlight=0;
 async function sync(action='poll'){
@@ -440,7 +453,7 @@ function accept(next,started) {
     if(row?.correct) window.arenaAward?.({name:room.mode==='duel'?'Duel':'Battle royale',wpm:row.wpm,accuracy:row.accuracy,correct:row.correct,errors:row.errors,ms:DURATION});
   }
   memo();
-  const key=[room.match,room.phase,room.round,room.host,room.players.map(p=>p.slot).join('.'),
+  const key=[room.match,room.phase,room.round,room.host,JSON.stringify(room.players.map(p=>[p.slot,p.name])),
     room.phase==='finished'?JSON.stringify(room.records):''].join('-');
   if(version!==key){
     const roundTag=room.match+'/'+room.round;
@@ -578,5 +591,5 @@ window.addEventListener('online',()=>{if(visible&&room&&online)sync();});
 document.addEventListener('visibilitychange',()=>{if(visible&&room&&online&&!document.hidden)sync();});
 window.addEventListener('pageshow',e=>{if(e.persisted&&el('rooms')&&!el('rooms').hidden&&!visible)open();});
 window.addEventListener('resize',()=>{if(visible&&room?.phase==='race')paint();});
-window.ArenaRooms={open,close,hasInvite:()=>!!inviteCode(),shouldOpen:()=>!!inviteCode()||window.location?.hash==='#multiplayer'||!!remembered()};
+window.ArenaRooms={open,close,loadInvite,shouldOpen:()=>!!inviteCode()||window.location?.hash==='#multiplayer'||!!remembered()};
 })();
