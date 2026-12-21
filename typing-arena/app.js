@@ -4,6 +4,7 @@ const $ = id => document.getElementById(id);
 const all = sel => Array.from(document.querySelectorAll(sel));
 const body = document.body;
 const paths = {
+  click:'<path d="M8 8 21 13l-5.2 2.1 4.1 4.1-2.7 2.7-4.1-4.1L11 22 8 8zM7 2v2M2 7h2m-1-4 1.5 1.5M12 3l-1.5 1.5M3 12l1.5-1.5"/>',
   keyboard:'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.3m3.5 0h.3m3.5 0h.3m3.5 0h.3M6 12h.3m3.5 0h.3m3.5 0h.3m3.5 0h.3M9 15h6"/>',
   chart:'<path d="M4 4v16h16M7 14l4-4 3 2 6-7"/>',
   code:'<path d="m7 6-5 6 5 6M17 6l5 6-5 6M14 4l-4 16"/>',
@@ -104,7 +105,7 @@ function go(page) {
     return;
   }
   if (currentPage==='practice') {pause();closeLists();setZen(false);$('input').blur();}
-  if (currentPage==='arcade') window.ArenaArcade.close();
+  if (currentPage==='arcade'||currentPage==='cps') window.ArenaArcade.close();
   if (currentPage==='rooms') window.ArenaRooms.close();
   currentPage=page;
   body.dataset.page=page;
@@ -113,7 +114,9 @@ function go(page) {
     if(button.dataset.page===page) button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
   }
-  for(const pane of ['practice','arcade','rooms','coach']) $(pane).hidden=pane!==page;
+  const section=page==='cps'?'arcade':page;
+  for(const pane of ['practice','arcade','rooms','coach']) $(pane).hidden=pane!==section;
+  $('arcade').setAttribute('aria-label',page==='cps'?'Clicks per second':'Arcade games');
   $('result').hidden=true;
   if(page==='practice') {
     if (round.state==='done') {
@@ -125,7 +128,7 @@ function go(page) {
   }
   if(page==='coach') coach.open(savedHere?read('history',history):history);
   if(page==='rooms') window.ArenaRooms.open();
-  if(page==='arcade') window.ArenaArcade.open();
+  if(section==='arcade') window.ArenaArcade.open(go,page);
   window.scrollTo(0,0);
 }
 all('.sections button').forEach(b=>b.onclick=()=>go(b.dataset.page));
@@ -699,13 +702,10 @@ body.dataset.page='practice';
 studio.init();pets.init();coach.init();
 updatePrefs();
 newTest();
-function openCpsRoute(){
-  go('arcade');window.ArenaArcade.openClicks();
-}
-if(window.location?.hash==='#cps')openCpsRoute();
+if(window.location?.hash==='#cps')go('cps');
 else if(window.ArenaRooms.shouldOpen())go('rooms');
 window.addEventListener('hashchange',()=>{
-  if(window.location?.hash==='#cps'){openCpsRoute();return;}
+  if(window.location?.hash==='#cps'){go('cps');return;}
   if(currentPage==='rooms')window.ArenaRooms.loadInvite();
   else if(window.ArenaRooms.shouldOpen())go('rooms');
 });

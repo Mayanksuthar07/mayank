@@ -13,7 +13,7 @@
   const cap = n => Math.max(0,Math.min(1,n));
   const node = id => document.getElementById('arc-'+id);
   const modal = () => !!document.querySelector('dialog[open]');
-  let root, game, frame = null, mode, pool, chosen = { speed:40, level:0 };
+  let root, game, frame = null, mode, pool, navigate, chosen = { speed:40, level:0 };
   let records = { unlocked:0, races:0, streak:0, drops:0, games:0 };
   const visible = () => !!root && !root.hidden;
   const save = () => {
@@ -90,17 +90,31 @@
     const best=clickBest(seconds);
     return `<button class="arc-cps-card" data-arc-game="cps">
       <span class="cps-art">${clickMark()}</span>
-      <span class="cps-copy"><strong>CPS Test</strong><span>How many clicks per second can you get?</span></span>
+      <span class="cps-copy"><strong>CPS Test</strong><span>Measure clicks per second with your trackpad or mouse.</span></span>
       <span class="cps-tag">${best?'Best · '+(best/seconds).toFixed(2)+' CPS in '+seconds+'s':'1–30 seconds'}</span>
       <svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
     </button>`;
+  }
+  function bindTap(target,hit){
+    // A physical press normally produces both pointerdown and click. Score on
+    // contact, retaining click for keyboards, assistive tech and older browsers.
+    const pointerEvents=typeof window.PointerEvent==='function';
+    target.onkeydown=e=>{if(e.repeat&&(e.key===' '||e.key==='Enter'))e.preventDefault();};
+    target.oncontextmenu=e=>e.preventDefault();
+    if(pointerEvents)target.addEventListener('pointerdown',e=>{
+      if(e.button===0&&e.isPrimary&&!e.ctrlKey)hit(e);
+    });
+    target.addEventListener('click',e=>{
+      if(e.button!==0||e.ctrlKey)return;
+      if(!pointerEvents||(e.detail===0&&!e.pointerType))hit(e);
+    });
   }
   function startClicks(){
     stop();
     game=null;mode='cps';
     const run=cps={phase:'ready',count:0,start:0,seconds,bins:Array(seconds).fill(0)};
     root.innerHTML=`<div class="arc-play cps-play" style="--arc:#70e7d6">
-      <div class="arc-head"><button id="arc-home">All games</button><h2>CPS Test</h2><button id="arc-reset">Reset</button></div>
+      <div class="arc-head"><button id="arc-home">All games</button><h2>Click Speed Test</h2><button id="arc-reset">Reset</button></div>
       <div class="cps-options" role="group" aria-label="Test duration">${durations.map(n=>`<button data-cps-seconds="${n}" aria-pressed="${n===seconds}" aria-label="${n} ${n===1?'second':'seconds'}">${n}s</button>`).join('')}</div>
       <div class="cps-panel">
         <div class="cps-stats">
@@ -111,13 +125,26 @@
         </div>
         <div class="cps-track"><i id="arc-cps-fill"></i></div>
         <button id="arc-cps-pad" aria-label="Click or tap to start" aria-describedby="arc-cps-info">
-          <span class="cps-center">${clickMark()}<strong id="arc-cps-title">Click or tap to start</strong><span id="arc-cps-sub">Your first click starts the timer</span></span>
+          <span class="cps-center">${clickMark()}<strong id="arc-cps-title">Click or tap to start</strong><span id="arc-cps-sub">Tap your trackpad with one finger or click your mouse</span></span>
         </button>
       </div>
-      <div class="cps-foot"><span id="arc-cps-info" role="status">Click inside the pad as fast as you can for ${seconds} ${seconds===1?'second':'seconds'}.</span>
+      <div class="cps-foot"><span id="arc-cps-info" role="status">Your first tap starts the ${seconds}-second timer.</span>
       <button id="arc-cps-again" class="arc-primary" hidden>Try again</button></div>
+      <details id="arc-cps-help">
+        <summary>Check your trackpad</summary>
+        <div class="cps-check">
+          <p>Keep the cursor over the button and tap with one finger. This won’t start the timer.</p>
+          <button id="arc-cps-probe" type="button">Test taps <span id="arc-cps-taps" aria-live="polite">0</span></button>
+          <p>On Mac, turn on <b>Tap to click</b> in System Settings → Trackpad → Point &amp; Click.</p>
+        </div>
+      </details>
     </div>`;
-    node('home').onclick=picker;
+    node('home').onclick=()=>navigate?navigate('arcade'):picker();
+    const help=node('cps-help');
+    let checks=0;
+    bindTap(node('cps-probe'),()=>{
+      if(run===cps&&help.open&&run.phase==='ready')node('cps-taps').textContent=String(++checks);
+    });
     const reset=()=>{startClicks();node('cps-pad').focus({preventScroll:true});};
     node('reset').onclick=reset;
     node('cps-again').onclick=reset;
@@ -130,18 +157,17 @@
       };
     }
     const pad=node('cps-pad');
-    pad.onkeydown=e=>{if(e.repeat&&(e.key===' '||e.key==='Enter'))e.preventDefault();};
-    pad.oncontextmenu=e=>e.preventDefault();
-    pad.onclick=e=>{
-      if(!visible()||document.hidden||modal()||run!==cps||run.phase==='done'||(e.button!=null&&e.button!==0))return;
+    bindTap(pad,e=>{
+      if(!visible()||document.hidden||modal()||run!==cps||run.phase==='done')return;
       const now=performance.now();
       if(run.phase==='ready'){
         run.start=now;run.phase='running';
         for(const b of root.querySelectorAll('[data-cps-seconds]'))b.disabled=true;
         pad.classList.add('cps-active');
         pad.setAttribute('aria-label','Click or tap');
-        node('cps-info').textContent='Keep clicking until the timer runs out.';
-        node('cps-sub').textContent='Keep going!';
+        help.hidden=true;
+        node('cps-info').textContent='Keep tapping until the timer runs out.';
+        node('cps-sub').textContent='Clicks';
         frame=window.requestAnimationFrame(clickFrame);
       }
       const elapsed=now-run.start;
@@ -151,7 +177,7 @@
       node('cps-count').textContent=String(run.count);
       node('cps-title').textContent=String(run.count);
       showClicks(elapsed);
-      if(e.detail>0&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+      if((e.type==='pointerdown'||e.detail>0)&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
         const bounds=pad.getBoundingClientRect();
         const dot=document.createElement('i');
         dot.className='cps-ring';
@@ -161,7 +187,7 @@
         pad.append(dot);
         if(pad.children.length>14)pad.children[1].remove();
       }
-    };
+    });
   }
   function showClicks(ms){
     const duration=cps.seconds*1000;
@@ -221,7 +247,7 @@
         <button class="arc-card" style="--arc:${color}" data-arc-game="${k}">
           ${picture(k)}<span class="arc-copy"><strong>${title}</strong><span>${desc}</span><small>${labels[k]}</small></span>
         </button>`).join('')}</div>`;
-    for (const b of root.querySelectorAll('[data-arc-game]')) b.onclick=()=>setup(b.dataset.arcGame);
+    for (const b of root.querySelectorAll('[data-arc-game]')) b.onclick=()=>b.dataset.arcGame==='cps'?openClicks():setup(b.dataset.arcGame);
   }
   function choices() {
     if (mode === 'race') return `<label>Computer speed <select id="arc-select">${speeds.map(n=>`<option value="${n}" ${n===chosen.speed?'selected':''}>${n} WPM</option>`).join('')}</select></label>`;
@@ -238,7 +264,7 @@
 
   function setup(key) {
     if(key==='cps'){
-      if(window.location?.protocol==='https:')window.history.replaceState(null,'','#cps');
+      if(/^https?:$/.test(window.location?.protocol))window.history.replaceState(null,'','#cps');
       startClicks();
       return;
     }
@@ -539,11 +565,13 @@
     document.removeEventListener('visibilitychange',visibility);
     window.removeEventListener('blur',pause);
     if(root)root.replaceChildren();
-    root=null;game=null;mode=null;
+    root=null;game=null;mode=null;navigate=null;
   }
-  function open() {
+  function open(onNavigate,page='arcade') {
     close();
+    navigate=onNavigate;
     root=document.getElementById('arcade');
+    if(page==='cps'){setup('cps');return;}
     pool=words();
     picker();
     document.addEventListener('keydown',keydown);
@@ -551,6 +579,7 @@
     window.addEventListener('blur',pause);
   }
   function openClicks(){
+    if(navigate)return navigate('cps');
     if(!visible())open();
     if(!cps)setup('cps');
   }

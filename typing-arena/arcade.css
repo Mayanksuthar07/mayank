@@ -162,9 +162,37 @@
 #arcade .cps-copy{display:flex;flex-direction:column;align-items:start;flex:1;gap:3px;color:#c1c6d9;font-size:.96rem;padding:13px 0}
 #arcade .cps-copy strong{font:700 1.32rem Outfit,DM,sans-serif;letter-spacing:-.02em;color:#f8f8ff}
 #arcade .cps-tag{font-size:.91rem}
-#arcade .cps-play{max-width:800px}
+/* Give the click test a direct route alongside Practice on every screen. */
+header .sections [data-page=cps]{--accent:#70e7d6}
+header .sections [data-page=cps] i{color:#70e7d6}
+@media(min-width:1101px) and (max-width:1320px){
+  header .sections{gap:3px}
+  header .sections button{padding-inline:7px;gap:5px;font-size:.91rem}
+}
+@media(min-width:953px) and (max-width:1020px){
+  header .sections button{padding-inline:5px;gap:4px;font-size:.87rem}
+  header .sections button i{font-size:.86rem}
+}
+@media(max-width:760px){
+  header .sections{gap:6px}
+  header .sections button{padding-inline:6px}
+}
+@media(max-width:640px){
+  header .sections{gap:2px;justify-self:stretch;justify-content:space-between}
+  header .sections button{padding-inline:3px}
+  header .sections button i{display:none}
+}
+@media(max-width:410px){
+  header .sections button{font-size:clamp(.75rem,3.55vw,.87rem);padding-inline:2px}
+}
+@media(max-width:340px){
+  header .sections button{font-size:.72rem;padding-inline:1px}
+}
+#arcade .cps-play{max-width:860px}
+#arcade .cps-play #arc-home{justify-self:start}
 #arcade .cps-play #arc-reset{justify-self:end}
 #arcade .cps-play .arc-head{grid-template-columns:1fr auto 1fr;gap:7px}
+#arcade .cps-play .arc-head h2{grid-area:1 / 2;text-align:center}
 #arcade .cps-options{display:flex;justify-content:center;gap:4px;width:fit-content;background:var(--surface);border:1px solid var(--stroke);border-radius:13px;padding:5px;margin:20px auto}
 #arcade .cps-options button{color:var(--mute);height:34px;min-width:58px;padding:0 11px;border:none;font-variant-numeric:tabular-nums}
 #arcade .cps-options button[aria-pressed=true]{background:#70e7d620;color:var(--arc);font-weight:700}
@@ -178,13 +206,14 @@
 #arcade .cps-track{height:4px;background:#343355}
 #arcade #arc-cps-fill{height:100%;width:100%;background:linear-gradient(90deg,#a68bff,#70e7d6);transform-origin:left;display:block}
 #arcade #arc-cps-pad{
-  display:grid;place-items:center;width:100%;height:clamp(210px,33svh,310px);position:relative;isolation:isolate;overflow:hidden;
-  border:0;border-radius:0;white-space:normal;user-select:none;-webkit-user-select:none;touch-action:manipulation;
+  display:grid;place-items:center;width:100%;height:clamp(218px,34svh,355px);position:relative;isolation:isolate;overflow:hidden;
+  border:0;border-radius:0;white-space:normal;user-select:none;-webkit-user-select:none;touch-action:none;
   -webkit-touch-callout:none;outline-offset:-5px;transform:none;
   background:radial-gradient(ellipse at center,#22676152,transparent 73%),radial-gradient(#69dddc24 1px,transparent 1.4px) 0 0 / 18px 18px,#14172e
 }
 #arcade #arc-cps-pad:active:not(:disabled){box-shadow:inset 0 0 75px #5bffe00c}
 #arcade .cps-center{display:grid;justify-items:center;gap:8px;font-size:1rem;color:#bcbcd3;pointer-events:none}
+#arcade #arc-cps-sub{text-wrap:balance}
 #arcade .cps-center strong{font:700 clamp(1.6rem,3vw,2.23rem)/1.1 Outfit,DM,sans-serif;letter-spacing:-.038em;color:#fff}
 #arcade .cps-center .arc-clickmark{width:65px;margin-bottom:12px;animation:arc-hover 1.6s ease-in-out infinite alternate}
 #arcade .cps-active .arc-clickmark{display:none}
@@ -194,6 +223,13 @@
 #arcade .cps-bars{display:flex;align-items:end;justify-content:center;gap:4px;height:42px;width:min(60vw,340px);margin-top:10px}
 #arcade .cps-bars i{flex:1;max-width:24px;background:linear-gradient(#79e7de,#9388f2);border-radius:3px 3px 1px 1px}
 #arcade .cps-foot{display:flex;align-items:center;justify-content:center;gap:10px 20px;flex-wrap:wrap;text-align:center;color:var(--mute);font-size:.96rem;min-height:42px;margin-top:13px}
+#arc-cps-help{margin:0 auto;width:min(100%,610px);text-align:center;font-size:.91rem}
+#arc-cps-help summary{color:var(--arc);cursor:pointer;width:fit-content;margin:auto;padding:5px 9px;user-select:none}
+#arc-cps-help summary:hover{text-decoration:underline}
+#arc-cps-help .cps-check{display:grid;justify-items:center;gap:14px;margin-top:10px;padding:18px 22px;border-radius:16px;background:var(--surface);border:1px solid var(--stroke);color:#c8c6e0;text-wrap:balance}
+#arcade #arc-cps-probe{height:50px;border:1px solid #70e7d66b;background:#70e7d613;color:var(--arc);gap:15px;min-width:190px;touch-action:none}
+#arcade #arc-cps-probe:active{transform:none;background:#70e7d62d}
+#arc-cps-taps{min-width:3ch;font:1.1rem var(--mono);color:#fff}
 #arcade .cps-ring{position:absolute;pointer-events:none;width:24px;height:24px;border:2px solid var(--arc);border-radius:50%;animation:cps-burst .37s ease-out forwards}
 @keyframes cps-burst{from{opacity:.9;transform:translate(-50%,-50%) scale(.3)}to{opacity:0;transform:translate(-50%,-50%) scale(3.2)}}
 @media(max-width:650px){
@@ -204,7 +240,7 @@
   #arcade .cps-copy strong{font-size:1.15rem}
   #arcade .cps-tag{display:none}
   #arcade .cps-play .arc-head button{padding:0 10px;font-size:.87rem;height:36px}
-  #arcade .cps-play .arc-head h2{font-size:1.38rem;white-space:nowrap}
+  #arcade .cps-play .arc-head h2{font-size:clamp(1.05rem,4.7vw,1.38rem);white-space:nowrap}
   #arcade .cps-options{margin:15px auto;max-width:100%}
   #arcade .cps-options button{min-width:0;width:14vw;padding:0 3px}
   #arcade .cps-stats>span{font-size:.74rem}
@@ -214,7 +250,7 @@
 @media(max-width:365px){
   #arcade .cps-stats b{font-size:1.02rem}
   #arcade .cps-stats>span{font-size:.68rem}
-  #arcade .cps-play .arc-head h2{font-size:1.18rem}
+  #arcade .cps-play .arc-head h2{font-size:1rem}
   #arcade .cps-play .arc-head button{padding-inline:7px}
 }
 @media(prefers-reduced-motion:reduce){
