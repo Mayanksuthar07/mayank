@@ -218,10 +218,55 @@ header .sections [data-page=cps] i{color:#70e7d6}
 #arcade .cps-center .arc-clickmark{width:65px;margin-bottom:12px;animation:arc-hover 1.6s ease-in-out infinite alternate}
 #arcade .cps-active .arc-clickmark{display:none}
 #arcade .cps-active .cps-center strong{font-size:4.55rem;color:var(--arc);font-variant-numeric:tabular-nums}
-#arcade .cps-complete .cps-center strong{font-size:clamp(2.35rem,5vw,3.8rem);color:var(--arc)}
-#arcade .cps-center .cps-result{color:#ffdf9b;font-weight:700;font-size:1rem}
-#arcade .cps-bars{display:flex;align-items:end;justify-content:center;gap:4px;height:42px;width:min(60vw,340px);margin-top:10px}
+#arc-cps-result{max-width:760px;margin-inline:auto;text-align:center;--gold:#ffb05e;--star:#ffdb66}
+.cps-poster{
+  display:grid;grid-template-columns:39% 1fr;align-items:center;border-radius:21px;overflow:hidden;
+  background:radial-gradient(ellipse 48% 115% at 18% 40%,#67404788,transparent 76%),linear-gradient(125deg,#24213c,#18182f);
+  border:1px solid #f9a454a3;box-shadow:inset 0 3px var(--gold),0 13px 44px #0a091a44
+}
+.cps-portrait{position:relative;isolation:isolate;display:grid;place-items:center;padding:18px 10px}
+.cps-portrait::before{content:"";position:absolute;z-index:-1;inset:3%;background:radial-gradient(circle,#f6a0372b,transparent 69%)}
+.cps-mascot{position:relative;overflow:hidden;display:grid;place-items:center;width:min(100%,224px);aspect-ratio:1;font-size:5rem;border-radius:15%}
+#arc-cps-sheet{position:absolute;display:block;width:400%;max-width:none;height:400%;pointer-events:none;user-select:none}
+.cps-award{padding:0 12px;min-width:0;border-left:1px solid #ffb05e6b;margin:25px 0}
+.cps-eyebrow{display:block;font-size:.8rem;color:var(--gold);font-weight:700;text-transform:uppercase;letter-spacing:.19em}
+.cps-award h3{margin:4px 0 12px;color:var(--gold);font:700 clamp(1.92rem,4.2vw,2.9rem)/1.05 Outfit,DM,sans-serif;letter-spacing:-.035em;text-wrap:balance}
+.cps-stars{display:flex;justify-content:center;gap:5px}
+.cps-stars svg{width:clamp(24px,3.2vw,32px);fill:none;stroke:#aaa4bf;stroke-linejoin:round;stroke-width:1.6}
+.cps-stars .earned{stroke:var(--star);fill:var(--star);filter:drop-shadow(0 2px 7px #ffa6323d)}
+.cps-speed{font-weight:700;color:var(--gold);font-size:1.25rem;line-height:1.2;margin:10px 0 3px}
+.cps-speed b{font:700 clamp(2.25rem,4.6vw,3.1rem)/1.06 Outfit,DM,sans-serif;color:var(--ink);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.cps-award p{color:#d3cfe3;font-size:1.02rem}
+.cps-joke{grid-column:1/-1;padding:19px 24px;background:#100f2375;border-top:1px solid #ffb05e42;color:#fff1dc;font-size:clamp(1.04rem,2vw,1.34rem);font-style:italic;font-weight:500;line-height:1.32;text-wrap:balance}
+.cps-recap{display:flex;align-items:center;justify-content:center;gap:clamp(12px,4vw,35px);margin:18px auto 0;color:#bfbad8;font-size:.88rem}
+.cps-recap b{display:block;margin-top:2px;font-size:1.05rem;color:var(--ink)}
+.cps-personal b{color:var(--arc)}
+#arcade .cps-bars{display:flex;align-items:end;justify-content:center;gap:3px;height:38px;width:min(32vw,208px)}
 #arcade .cps-bars i{flex:1;max-width:24px;background:linear-gradient(#79e7de,#9388f2);border-radius:3px 3px 1px 1px}
+#arcade #arc-cps-again{height:46px;min-width:165px;font-weight:700;font-size:1.04rem;border-radius:12px}
+@media(max-width:620px){
+  .cps-poster{border-radius:17px}
+  .cps-portrait{padding:8px 6px}
+  .cps-award{margin:18px 0;padding-inline:5px}
+  .cps-eyebrow{font-size:.67rem}
+  .cps-award h3{font-size:clamp(1.26rem,5.5vw,1.86rem);margin:4px 0 9px}
+  .cps-stars{gap:3px}
+  .cps-stars svg{width:clamp(18px,5.4vw,26px)}
+  .cps-speed{font-size:1rem;margin:7px 0 2px}
+  .cps-speed b{font-size:clamp(1.85rem,7.4vw,2.35rem)}
+  .cps-award p{font-size:clamp(.76rem,3.35vw,.95rem)}
+  .cps-joke{padding:15px 12px}
+  .cps-recap{font-size:.78rem;gap:9px}
+  .cps-recap b{font-size:.93rem}
+  #arcade .cps-bars{width:min(24vw,135px);gap:1px;height:32px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .cps-poster{animation:cps-reveal .24s ease-out}
+  .cps-mascot{animation:cps-reveal .39s cubic-bezier(.2,.78,.4,1.45)}
+  .cps-stars .earned{animation:cps-star .27s calc(.12s + var(--i) * .07s) backwards}
+}
+@keyframes cps-reveal{from{transform:scale(.89);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes cps-star{from{opacity:0;transform:scale(.25) rotate(-24deg)}70%{transform:scale(1.18)}to{transform:scale(1)}}
 #arcade .cps-foot{display:flex;align-items:center;justify-content:center;gap:10px 20px;flex-wrap:wrap;text-align:center;color:var(--mute);font-size:.96rem;min-height:42px;margin-top:13px}
 #arc-cps-help{margin:0 auto;width:min(100%,610px);text-align:center;font-size:.91rem}
 #arc-cps-help summary{color:var(--arc);cursor:pointer;width:fit-content;margin:auto;padding:5px 9px;user-select:none}

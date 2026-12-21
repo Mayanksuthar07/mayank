@@ -128,7 +128,10 @@
           <span class="cps-center">${clickMark()}<strong id="arc-cps-title">Click or tap to start</strong><span id="arc-cps-sub">Tap your trackpad with one finger or click your mouse</span></span>
         </button>
       </div>
-      <div class="cps-foot"><span id="arc-cps-info" role="status">Your first tap starts the ${seconds}-second timer.</span>
+      <section id="arc-cps-result" aria-label="Click speed result" hidden>
+        <img id="arc-cps-sheet" src="cps-mascots.webp" alt="" decoding="async">
+      </section>
+      <div class="cps-foot"><span id="arc-cps-save-note" hidden>Saved for this session only</span><span id="arc-cps-info" role="status">Your first tap starts the ${seconds}-second timer.</span>
       <button id="arc-cps-again" class="arc-primary" hidden>Try again</button></div>
       <details id="arc-cps-help">
         <summary>Check your trackpad</summary>
@@ -203,10 +206,98 @@
     showClicks(ms);
     frame=window.requestAnimationFrame(clickFrame);
   }
+  // Rows follow the 4 × 4 sticker sheet. Each mascot has three different reactions.
+  const reactions=[
+    ['Buffalo','🐃','Haath bandh rakhe hain. Warna record mera tha.','Maine bas dekha. Trackpad ne khud sorry bol diya.','Bhai, trackpad se purani dushmani hai kya?'],
+    ['Sloth','🦥','Main coffee lene gaya tha. Test bhi ho gaya?','Mera pehla click abhi raste mein hai.','Pehle chai, phir world record.'],
+    ['Cat','🐱','Keyboard mera hai. Trackpad tu rakh le.','Itne clicks aur ek bhi treat nahi?','Mouse kidhar hai? Main toh uske liye aayi thi.'],
+    ['Frog','🐸','Padosi pooch rahe hain, baarish ho rahi hai kya?','Ek aur round? Main popcorn leke aata hoon.','Bhai, main toh bas ek machhar pakadne aaya tha.'],
+    ['Duck','🦆','Maine beat maangi thi. Tune poora remix de diya.','DJ wale babu, mera trackpad baja do.','Chashma utaarun? Score dobara dekhna hai.'],
+    ['Panda','🐼','Ye warm-up tha ya final? Main notes bana raha hoon.','Ek haath se click, doosre se momos. Balance.','Ab bata, iske attendance marks milenge?'],
+    ['Fox','🦊','Itni practice? Group mein toh bola tha pehli baar hai.','Plan simple tha. Click karo, phir innocent bano.','Secret technique bata de. Kisi ko nahi bolunga.'],
+    ['Penguin','🐧','Taaliyan meri taraf se. Ice pack bhi.','Is beat pe toh meri baraat niklegi.','Suit pehen ke aaya hoon. Trophy kahan hai?'],
+    ['Rabbit','🐰','Kachhue ko mat batana, main phir race kar raha hoon.','Start bola tha. Takeoff ki permission kisne di?','Photo finish tha. Camera abhi tak focus kar raha hai.'],
+    ['Capybara','🍊','Duniya click kar rahi hai. Main santara sambhal raha hoon.','Score tera, thandi lassi meri.','Tension mat le. Rematch bhi free hai.'],
+    ['Monkey','🐵','Main count kar raha tha. Beech mein kela yaad aa gaya.','Mummy ko laga main assignment kar raha hoon.','Ek aur try bolke aadha ghanta ho gaya, bhai.'],
+    ['Shiba','🐕','Good boy main hoon. Biscuit tujhe kyun milega?','Screenshot le le, dost proof maangenge.','Maine bhi try kiya. Paw print hi aaya.'],
+    ['Gorilla','🦍','Aaj gym mein sirf finger day tha.','Protein shake ungli ko pilaya tha kya?','Ek aur set? Coach dekh raha hai.'],
+    ['Tiger','🐯','Crown mera hai. Photo ke liye le sakta hai.','Jungle mein aaj se Monday ko click tournament hoga.','Royal order hai. Ab dost ka score dekhte hain.'],
+    ['Turtle','🐢','Helmet pehen liya. Ab speed badha sakte hain.','Khargosh online hai? Usko link bhej.','Meri shell mein bhi turbo button hai, bhai.'],
+    ['Dragon','🐉','Dhuaan main chhod raha hoon. Laptop safe hai.','Trackpad garam hai? Is baar meri galti nahi hai.','Ek click aur, phir yahin pe Maggi bana lenge.']
+  ];
+  const tiers=['Chill','Swift','Turbo','Blazing','Legendary'];
+  const rotationKey='arena.clicks.reactions.v1';
+  let rotation, storeRotation=true;
+  function pickReaction(stars){
+    // Reuse the order after reload, and change the joke on each lap.
+    const size=reactions.length, total=size*(reactions[0].length-2);
+    if(storeRotation)try {
+      const data=JSON.parse(localStorage.getItem(rotationKey));
+      if(Array.isArray(data?.order)&&data.order.length===size&&new Set(data.order).size===size&&
+         data.order.every(n=>Number.isInteger(n)&&n>=0&&n<size)&&
+         Number.isInteger(data.next)&&data.next>=0&&data.next<total)rotation=data;
+    }catch{}
+    if(!rotation){
+      const order=reactions.map((_,i)=>i);
+      const first=[1,0,6,8,15][stars-1];
+      [order[0],order[first]]=[order[first],order[0]];
+      for(let i=size-1;i>1;i--){
+        const j=1+Math.floor(Math.random()*i);
+        [order[i],order[j]]=[order[j],order[i]];
+      }
+      rotation={order,next:0};
+    }
+    const id=rotation.order[rotation.next%size];
+    const [animal,emoji,...jokes]=reactions[id];
+    const joke=jokes[Math.floor(rotation.next/size)];
+    rotation.next=(rotation.next+1)%total;
+    if(storeRotation)try{localStorage.setItem(rotationKey,JSON.stringify(rotation));}catch{storeRotation=false;}
+    return {id,animal,emoji,joke};
+  }
+  function rankResult({count,seconds,bins},best,improved,saved){
+    const rate=count/seconds, peak=Math.max(...bins);
+    const stars=1+[5,8,10,12].filter(min=>rate>=min).length;
+    const {id,animal,emoji,joke}=pickReaction(stars);
+    const name=tiers[stars-1]+' '+animal;
+    const status=improved?'New personal best':count===best?'Matched your best':'Personal best';
+    const result=node('cps-result');
+    const sheet=node('cps-sheet');
+    const scores=`${count} ${count===1?'click':'clicks'} in ${seconds} ${seconds===1?'second':'seconds'}`;
+    const ribbon=Array.from({length:5},(_,i)=>`<svg viewBox="0 0 24 24" aria-hidden="true" class="${i<stars?'earned':''}" style="--i:${i}"><path d="m12 2 3.05 6.46 7.05.94-5.18 4.93 1.32 7.05L12 17.93l-6.24 3.45 1.32-7.05L1.9 9.4l7.05-.94Z"/></svg>`).join('');
+    result.innerHTML=`<div class="cps-poster">
+      <div class="cps-portrait"><div class="cps-mascot" data-animal="${animal}" aria-hidden="true"></div></div>
+      <div class="cps-award">
+        <span class="cps-eyebrow">Your rank</span>
+        <h3>${name}!</h3>
+        <div class="cps-stars" data-stars="${stars}" role="img" aria-label="${stars} out of 5 stars">${ribbon}</div>
+        <div class="cps-speed"><b>${rate.toFixed(2)}</b> CPS</div>
+        <p>${scores}</p>
+      </div>
+      <p class="cps-joke" lang="hi-Latn">“${joke}”</p>
+    </div>
+    <div class="cps-recap">
+      <div class="cps-personal">${status}<b>${(Math.max(count,best)/seconds).toFixed(2)} CPS</b></div>
+      ${seconds===1?'':`<div class="cps-bars" aria-hidden="true">${bins.map((n,i)=>`<i title="Second ${i+1} · ${n} clicks" style="height:${Math.max(5,100*n/peak)}%"></i>`).join('')}</div>
+      <div>Fastest second<b>${peak} ${peak===1?'click':'clicks'}</b></div>`}
+    </div>`;
+    const mascot=result.querySelector('.cps-mascot');
+    sheet.style.left=-(id%4)*100+'%';
+    sheet.style.top=-Math.floor(id/4)*100+'%';
+    sheet.onerror=()=>{mascot.textContent=emoji;};
+    mascot.append(sheet);
+    if(sheet.complete&&!sheet.naturalWidth)sheet.onerror();
+    root.querySelector('.cps-panel').hidden=true;
+    result.hidden=false;
+    const info=node('cps-info');
+    info.textContent=name+', '+stars+' out of 5 stars. '+rate.toFixed(2)+' CPS. '+scores+'. '+joke;
+    info.className='sr-only';
+    if(!saved)node('cps-save-note').hidden=false;
+    node('cps-again').hidden=false;
+  }
   function finishClicks(){
     if(cps?.phase!=='running')return;
     stop();cps.phase='done';
-    const {count,seconds,bins}=cps;
+    const {count,seconds}=cps;
     const best=clickBest(seconds);
     const improved=count>best;
     let saved=true;
@@ -215,22 +306,11 @@
       try{localStorage.setItem(recordKey(seconds),String(count));}catch{saved=false;}
     }
     restore();records.games++;save();
-    const rate=(count/seconds).toFixed(2);
     showClicks(seconds*1000);
     node('cps-best').textContent=(Math.max(count,best)/seconds).toFixed(2);
-    const pad=node('cps-pad');
-    pad.disabled=true;
-    pad.classList.remove('cps-active');pad.classList.add('cps-complete');
-    pad.setAttribute('aria-label',rate+' clicks per second');
-    const peak=Math.max(...bins);
-    const result=improved?'New personal best':count===best?'Matched your best':'Time’s up';
-    pad.innerHTML=`<span class="cps-center"><span class="cps-result">${result}</span><strong>${rate} CPS</strong>
-      <span>${count} ${count===1?'click':'clicks'} in ${seconds} ${seconds===1?'second':'seconds'}</span>
-      ${seconds===1?'':`<span class="cps-bars" aria-hidden="true">${bins.map((n,i)=>`<i title="${i+1}s · ${n} clicks" style="height:${Math.max(5,100*n/peak)}%"></i>`).join('')}</span>`}
-      </span>`;
+    node('cps-pad').disabled=true;
     for(const b of root.querySelectorAll('[data-cps-seconds]'))b.disabled=false;
-    node('cps-info').textContent=rate+' CPS'+(seconds>1?' · Fastest second '+peak+' clicks':'')+(saved?'':' · Saved for this session only');
-    node('cps-again').hidden=false;
+    rankResult(cps,best,improved,saved);
   }
 
   function clearCpsRoute(){
