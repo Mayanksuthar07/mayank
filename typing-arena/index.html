@@ -5,27 +5,39 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0e0e20">
   <meta name="description" content="Practice typing, test your clicks per second, race friends and train your weak keys with interactive games, daily challenges and code. Check your accuracy, track your personal bests and retry tricky words in Typing Arena.">
-  <title>Typing Arena 2.0</title>
+  <title>Typing Arena · Typing, CPS &amp; Arcade</title>
   <link rel="icon" href="cat.svg">
   <link rel="preload" href="fonts/JetBrainsMono-Regular.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="lake.webp" as="image">
   <link rel="stylesheet" href="style.css?v=3.2">
   <link rel="stylesheet" href="v2.css">
   <link rel="stylesheet" href="studio.css">
-  <link rel="stylesheet" href="arcade.css?v=3.4">
-  <link rel="stylesheet" href="rooms.css?v=3">
+  <link rel="stylesheet" href="arcade.css?v=4.0">
+  <link rel="stylesheet" href="rooms.css?v=4.0">
   <link rel="stylesheet" href="coach.css">
-  <link rel="stylesheet" href="pets.css">
+  <link rel="stylesheet" href="pets.css?v=4.0">
+  <link rel="stylesheet" href="skills-games.css?v=4.0">
+  <link rel="stylesheet" href="boards.css?v=4.0">
+  <link rel="stylesheet" href="cps-social.css?v=4.0">
+  <link rel="stylesheet" href="themes.css?v=4.0">
+  <link rel="stylesheet" href="club.css?v=4.0">
+  <link rel="stylesheet" href="arena.css?v=4.0">
   <script defer src="content.js"></script>
   <script defer src="snippets.js"></script>
   <script defer src="round.js"></script>
-  <script defer src="studio.js"></script>
-  <script defer src="arcade.js?v=3.4"></script>
-  <script defer src="rooms.js?v=3.1"></script>
+  <script defer src="themes.js?v=4.0"></script>
+  <script defer src="studio.js?v=4.0"></script>
+  <script defer src="skills-games.js?v=4.0"></script>
+  <script defer src="cps-social.js?v=4.0"></script>
+  <script defer src="arcade.js?v=4.0"></script>
+  <script defer src="rooms.js?v=4.0"></script>
   <script defer src="coach.js"></script>
-  <script defer src="pets.js"></script>
+  <script defer src="pets.js?v=4.0"></script>
+  <script defer src="boards.js?v=4.0"></script>
+  <script defer src="club.js?v=4.0"></script>
+  <script defer src="effects.js?v=4.0"></script>
   <script defer src="session.js"></script>
-  <script defer src="app.js?v=3.3"></script>
+  <script defer src="app.js?v=4.0"></script>
 </head>
 <body>
   <div id="sky" aria-hidden="true"><div id="stars"></div><div id="lake"></div></div>
@@ -36,6 +48,8 @@
       <button data-page="cps" title="Clicks per second with a trackpad or mouse"><i data-icon="click"></i>CPS Test</button>
       <button data-page="arcade"><i data-icon="game"></i>Arcade</button>
       <button data-page="rooms"><i data-icon="people"></i>Multiplayer</button>
+      <button data-page="boards"><i data-icon="trophy"></i>Leaderboards</button>
+      <button data-page="club"><i data-icon="gift"></i>Rewards</button>
       <button data-page="coach"><i data-icon="chart"></i>Progress</button>
     </div>
     <nav aria-label="Practice tools">
@@ -51,6 +65,8 @@
     <section id="arcade" aria-label="Arcade games" hidden></section>
     <section id="rooms" aria-label="Multiplayer" hidden></section>
     <section id="coach" aria-label="Progress and training" hidden></section>
+    <section id="boards" aria-label="Leaderboards and profile" hidden></section>
+    <section id="club" aria-label="Rewards and collection" hidden></section>
     <section id="practice" aria-label="Typing test">
       <div class="toolbar" aria-label="Test options">
         <div class="modes" role="group" aria-label="Test mode">
@@ -159,9 +175,16 @@
     <div class="pref"><span>Caret style</span><div class="choice"><button data-caret="line">Line</button><button data-caret="block">Block</button><button data-caret="under">Under</button></div></div>
     <div class="pref"><label for="smooth">Smooth caret</label><input type="checkbox" role="switch" id="smooth"></div>
     <div class="pref"><label for="live">Live speed and accuracy</label><input type="checkbox" role="switch" id="live"></div>
-    <div class="pref"><label for="scene">Night landscape</label><input type="checkbox" role="switch" id="scene"></div>
+    <div class="pref"><label for="scene">Background scene</label><input type="checkbox" role="switch" id="scene"></div>
     <div class="pref"><label for="contrast">High contrast text</label><input type="checkbox" role="switch" id="contrast"></div>
     <div id="studio"></div>
+    <div id="gameEffects">
+      <h3>Game effects</h3>
+      <div class="pref"><label for="sparks">Click sparks</label><input type="checkbox" role="switch" id="sparks"></div>
+      <div class="pref"><label for="fireworks">Personal best fireworks</label><input type="checkbox" role="switch" id="fireworks"></div>
+      <div class="pref"><label for="jingles">Meme sound effects</label><input type="checkbox" role="switch" id="jingles"></div>
+      <div class="pref"><label for="voices">Read CPS reactions aloud</label><input type="checkbox" role="switch" id="voices"></div>
+    </div>
     <div class="actions"><button class="primary close">Done</button></div>
   </dialog>
   <dialog id="statsDialog" aria-labelledby="statsTitle">

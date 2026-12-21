@@ -1,0 +1,37 @@
+/* CPS challenge, personal ghost and story actions */
+#arcade .cs-race{max-width:700px;margin:-7px auto 14px}
+#arcade .cs-controls,#arcade .cs-actions{display:flex;align-items:center;justify-content:center;gap:10px}
+#arcade .cs-controls{flex-wrap:wrap;gap:5px 13px}
+#arcade .cs-toggle,#arcade .cs-battle{gap:7px;padding-inline:12px;color:var(--accent);font-size:.9rem;height:35px;border-radius:10px;flex-shrink:0}
+#arcade .cs-battle{color:var(--arc)}
+#arcade .cs-toggle[aria-pressed=true]{background:#6b51a24a;border-color:#bca6ffa3;color:#e4d9ff}
+#arcade .cs-toggle[aria-pressed]::after{content:"";height:8px;width:8px;border:1px solid currentColor;border-radius:50%}
+#arcade .cs-toggle[aria-pressed=true]::after{background:var(--arc);border-color:var(--arc)}
+#arcade .cs-label,#arcade .cs-feedback{font-size:.89rem;color:var(--mute);text-align:center;text-wrap:balance}
+#arcade .cs-duel{padding:12px 14px;margin:9px auto 0;background:var(--surface);border-radius:12px;display:grid;gap:7px}
+#arcade .cs-duel>div{display:grid;grid-template-columns:46px 1fr 6ch;align-items:center;gap:10px;color:var(--arc);font-size:.84rem;line-height:1}
+#arcade .cs-duel>div+div{color:var(--accent)}
+#arcade .cs-duel strong{text-align:right;font-variant-numeric:tabular-nums}
+#arcade .cs-duel i,#arcade .cs-duel b{display:block;height:6px;border-radius:4px}
+#arcade .cs-duel i{background:#989acf29}
+#arcade .cs-duel b{background:currentColor;transform-origin:left;transform:scaleX(0)}
+#arcade .cs-summary{text-align:center;color:var(--arc);font-size:1rem;font-weight:700;margin:15px auto 0}
+#arcade .cs-actions button{font-size:.94rem;height:46px;border-radius:12px;gap:8px;padding-inline:16px}
+/* A final tap on a disappearing pad must not accidentally initiate a download. */
+#arcade .cs-actions{animation:cs-guard .35s step-end}
+@keyframes cs-guard{from{pointer-events:none}to{pointer-events:auto}}
+#arcade .cs-actions button svg{color:var(--accent);flex-shrink:0}
+#arcade .cs-actions button:disabled{opacity:.62}
+#arcade .cs-feedback span:not(:empty){display:block;margin-top:12px}
+#arcade .cs-feedback input{margin-top:9px;border-radius:10px;border:1px solid var(--accent);padding:10px;width:min(94%,540px);background:var(--surface);color:var(--ink);font:inherit}
+@media(max-width:650px){
+  #arcade .cs-race{margin:-3px auto 12px}
+  #arcade .cs-controls{gap:5px 8px}
+  #arcade .cs-label,#arcade .cs-feedback{font-size:.82rem}
+  #arcade .cs-actions{width:100%;gap:7px;flex-wrap:wrap}
+  #arcade .cs-actions button{font-size:.85rem;gap:5px;padding-inline:10px;height:42px}
+  #arcade .cs-actions button svg{width:16px;height:16px}
+  #arcade .cs-label{width:100%}
+  #arcade .cs-toggle,#arcade .cs-battle{font-size:.82rem;padding-inline:8px}
+  #arcade .cs-duel{gap:6px;padding:9px}
+}

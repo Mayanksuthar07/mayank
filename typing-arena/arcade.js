@@ -111,6 +111,8 @@
   }
   function startClicks(){
     stop();
+    window.ArenaEffects?.stop();
+    window.ArenaPets?.react(0,100);
     game=null;mode='cps';
     const run=cps={phase:'ready',count:0,start:0,seconds,bins:Array(seconds).fill(0)};
     root.innerHTML=`<div class="arc-play cps-play" style="--arc:#70e7d6">
@@ -160,6 +162,7 @@
       };
     }
     const pad=node('cps-pad');
+    window.ArenaSocial?.ready({root,seconds,best:clickBest(seconds)});
     bindTap(pad,e=>{
       if(!visible()||document.hidden||modal()||run!==cps||run.phase==='done')return;
       const now=performance.now();
@@ -177,10 +180,11 @@
       if(elapsed>=1000*run.seconds){finishClicks();return;}
       run.bins[Math.floor(elapsed/1000)]++;
       run.count++;
+      window.ArenaEffects?.tap(pad,e,run.count);
       node('cps-count').textContent=String(run.count);
       node('cps-title').textContent=String(run.count);
       showClicks(elapsed);
-      if((e.type==='pointerdown'||e.detail>0)&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+      if(!window.ArenaEffects&&(e.type==='pointerdown'||e.detail>0)&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
         const bounds=pad.getBoundingClientRect();
         const dot=document.createElement('i');
         dot.className='cps-ring';
@@ -194,6 +198,8 @@
   }
   function showClicks(ms){
     const duration=cps.seconds*1000;
+    window.ArenaSocial?.tick({elapsed:ms,count:cps.count,seconds:cps.seconds});
+    window.ArenaPets?.react(Math.round(cps.count*10000/Math.max(1000,ms)),100);
     node('cps-time').textContent=(Math.ceil(Math.max(0,duration-ms)/100)/10).toFixed(1)+'s';
     node('cps-rate').textContent=(cps.count*1000/Math.max(1000,ms)).toFixed(2);
     node('cps-fill').style.transform='scaleX('+cap(1-ms/duration)+')';
@@ -206,7 +212,7 @@
     showClicks(ms);
     frame=window.requestAnimationFrame(clickFrame);
   }
-  // Rows follow the 4 × 4 sticker sheet. Each mascot has three different reactions.
+  // Rows follow the 4 × 4 sticker sheet. Each lap unlocks a different edition.
   const reactions=[
     ['Buffalo','🐃','Haath bandh rakhe hain. Warna record mera tha.','Maine bas dekha. Trackpad ne khud sorry bol diya.','Bhai, trackpad se purani dushmani hai kya?'],
     ['Sloth','🦥','Main coffee lene gaya tha. Test bhi ho gaya?','Mera pehla click abhi raste mein hai.','Pehle chai, phir world record.'],
@@ -225,6 +231,25 @@
     ['Turtle','🐢','Helmet pehen liya. Ab speed badha sakte hain.','Khargosh online hai? Usko link bhej.','Meri shell mein bhi turbo button hai, bhai.'],
     ['Dragon','🐉','Dhuaan main chhod raha hoon. Laptop safe hai.','Trackpad garam hai? Is baar meri galti nahi hai.','Ek click aur, phir yahin pe Maggi bana lenge.']
   ];
+  const secrets=[
+    'Final boss main tha. Tune toh seedha credits chala diye.',
+    'Do minute ki nap li thi. Tune poori league khatam kar di?',
+    'Mere nau lives hain. Tere mouse ki kitni bachi hain?',
+    'Talaab mein lehrein aa rahi hain. Volume thoda kam kar.',
+    'Paani ke neeche mere pair bhi itne fast nahi chalte.',
+    'Mere bamboo ka budget ab tere mouse pe jaayega.',
+    'Ninja training kal se. Aaj tu hi class lega.',
+    'Antarctica mein pehli baar kisi ki ungli garam hui hai.',
+    'Race khatam? Main toh abhi shoelace baandh raha tha.',
+    'Santara balance karte karte mujhe bhi pressure aa gaya.',
+    'Kela side mein rakha hai. Ab serious waala round.',
+    'Ghar ki bell ek baar bajti hai. Tu kitni baar daba raha hai?',
+    'Baaki body ka Sunday hai. Ungli ka hai leg day.',
+    'Jungle ka Wi-Fi band tha, phir bhi teri clicks sunai di.',
+    'Shell ke andar se bhi beat ekdum clear aa rahi hai.',
+    'Aaj se tu aag laga. Main paani ki bottle pakadta hoon.'
+  ];
+  reactions.forEach((row,i)=>row.push(secrets[i]));
   const tiers=['Chill','Swift','Turbo','Blazing','Legendary'];
   const rotationKey='arena.clicks.reactions.v1';
   let rotation, storeRotation=true;
@@ -249,16 +274,31 @@
     }
     const id=rotation.order[rotation.next%size];
     const [animal,emoji,...jokes]=reactions[id];
-    const joke=jokes[Math.floor(rotation.next/size)];
+    const jokeId=Math.floor(rotation.next/size);
+    const joke=jokes[jokeId];
     rotation.next=(rotation.next+1)%total;
     if(storeRotation)try{localStorage.setItem(rotationKey,JSON.stringify(rotation));}catch{storeRotation=false;}
-    return {id,animal,emoji,joke};
+    return {id,animal,emoji,joke,jokeId};
+  }
+  function reactionFor(count,seconds){
+    const score=count/seconds,stars=1+[5,8,10,12].filter(min=>score>=min).length;
+    const card=pickReaction(stars);
+    const name=tiers[stars-1]+' '+card.animal;
+    const earned=window.ArenaClub?.record({game:'cps',score,seconds,stars,animalId:card.id,jokeId:card.jokeId});
+    return {...card,stars,name,earned};
+  }
+  function battleResult(container,count,seconds){
+    const {id,animal,name,joke,stars,earned}=reactionFor(count,seconds);
+    container.innerHTML=`<div class="battle-animal" style="background-position:${id%4*100/3}% ${Math.floor(id/4)*100/3}%" aria-hidden="true"></div>
+      <div><b>${name} · ${(count/seconds).toFixed(2)} CPS</b>
+      <div class="battle-stars" aria-label="${stars} out of 5 stars">${'★'.repeat(stars)}${'☆'.repeat(5-stars)}</div>
+      <span lang="hi-Latn">“${joke}”</span></div>`;
+    window.ArenaEffects?.reward(container.lastElementChild,earned);
+    window.ArenaEffects?.reaction(container.lastElementChild,joke,stars,count/seconds);
   }
   function rankResult({count,seconds,bins},best,improved,saved){
     const rate=count/seconds, peak=Math.max(...bins);
-    const stars=1+[5,8,10,12].filter(min=>rate>=min).length;
-    const {id,animal,emoji,joke}=pickReaction(stars);
-    const name=tiers[stars-1]+' '+animal;
+    const {id,animal,emoji,joke,stars,name,earned}=reactionFor(count,seconds);
     const status=improved?'New personal best':count===best?'Matched your best':'Personal best';
     const result=node('cps-result');
     const sheet=node('cps-sheet');
@@ -293,6 +333,11 @@
     info.className='sr-only';
     if(!saved)node('cps-save-note').hidden=false;
     node('cps-again').hidden=false;
+    window.ArenaEffects?.reaction(result.querySelector('.cps-joke'),joke,stars,rate);
+    window.ArenaEffects?.reward(result,earned);
+    if(improved)window.ArenaEffects?.celebrate();
+    window.ArenaSocial?.finish({root,count,seconds,bins,best,stars,name,id,joke,animal});
+    if(seconds===5)window.ArenaBoards?.record({game:'cps',score:rate,seconds});
   }
   function finishClicks(){
     if(cps?.phase!=='running')return;
@@ -314,9 +359,10 @@
   }
 
   function clearCpsRoute(){
-    if(window.location?.hash==='#cps')window.history.replaceState(null,'',window.location.pathname+window.location.search);
+    if(window.location?.hash==='#cps'||window.ArenaSocial?.challenge())window.history.replaceState(null,'',window.location.pathname+window.location.search);
   }
   function picker() {
+    window.ArenaGames?.close();
     if(cps)clearCpsRoute();
     cps=null;
     stop(); game = null; mode = null; restore();
@@ -326,7 +372,8 @@
       <div class="arc-grid">${Object.entries(MODES).map(([k,[title,desc,color]])=>`
         <button class="arc-card" style="--arc:${color}" data-arc-game="${k}">
           ${picture(k)}<span class="arc-copy"><strong>${title}</strong><span>${desc}</span><small>${labels[k]}</small></span>
-        </button>`).join('')}</div>`;
+        </button>`).join('')}</div>${window.ArenaGames?.cards()||''}`;
+    for(const b of root.querySelectorAll('[data-skill-game]')) b.onclick=()=>window.ArenaGames.open(b.dataset.skillGame,root,picker);
     for (const b of root.querySelectorAll('[data-arc-game]')) b.onclick=()=>b.dataset.arcGame==='cps'?openClicks():setup(b.dataset.arcGame);
   }
   function choices() {
@@ -344,7 +391,9 @@
 
   function setup(key) {
     if(key==='cps'){
-      if(/^https?:$/.test(window.location?.protocol))window.history.replaceState(null,'','#cps');
+      const challenge=window.ArenaSocial?.challenge();
+      if(challenge)seconds=challenge.seconds;
+      else if(/^https?:$/.test(window.location?.protocol))window.history.replaceState(null,'','#cps');
       startClicks();
       return;
     }
@@ -638,6 +687,9 @@
   }
   function visibility(){ if(document.hidden) pause(); }
   function close() {
+    window.ArenaGames?.close();
+    window.ArenaSocial?.close();
+    if(cps)window.ArenaPets?.react(0,100);
     if(cps)clearCpsRoute();
     cps=null;
     stop();
@@ -663,5 +715,6 @@
     if(!visible())open();
     if(!cps)setup('cps');
   }
-  window.ArenaArcade={open,close,pause,openClicks};
+  window.ArenaArcade={open,close,pause,openClicks,reactions};
+  window.ArenaCpsExtras={battleResult};
 })();

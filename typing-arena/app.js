@@ -4,6 +4,7 @@ const $ = id => document.getElementById(id);
 const all = sel => Array.from(document.querySelectorAll(sel));
 const body = document.body;
 const paths = {
+  gift:'<rect x="2" y="8" width="20" height="4" rx="1.5"/><path d="M4 12v9h16v-9M12 8v13M12 8C12 3 5 0 5 5c0 3 4 3 7 3Zm0 0c0-5 7-8 7-3 0 3-4 3-7 3Z"/>',
   click:'<path d="M8 8 21 13l-5.2 2.1 4.1 4.1-2.7 2.7-4.1-4.1L11 22 8 8zM7 2v2M2 7h2m-1-4 1.5 1.5M12 3l-1.5 1.5M3 12l1.5-1.5"/>',
   keyboard:'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.3m3.5 0h.3m3.5 0h.3m3.5 0h.3M6 12h.3m3.5 0h.3m3.5 0h.3m3.5 0h.3M9 15h6"/>',
   chart:'<path d="M4 4v16h16M7 14l4-4 3 2 6-7"/>',
@@ -98,15 +99,25 @@ function dayKey() {
   const d=new Date();
   return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
 }
-function go(page) {
-  if (currentPage===page) {
+const urls={practice:'',arcade:'#arcade',coach:'#progress',club:'#rewards',boards:'#boards',rooms:'#multiplayer',cps:'#cps'};
+function go(page,fromLink=false) {
+  const hash=window.location?.hash||'';
+  if(currentPage===page && !(fromLink&&(page==='boards'||page==='cps'))) {
     if(page==='practice' && round.state==='done')newTest();
     else if(page==='practice')focusTyping();
+    else if(page==='rooms'&&fromLink)window.ArenaRooms.loadInvite();
     return;
   }
+  window.ArenaEffects?.stop();
+  if(currentPage==='club')window.ArenaClub.close();
+  if(currentPage==='boards')window.ArenaBoards.close();
   if (currentPage==='practice') {pause();closeLists();setZen(false);$('input').blur();}
   if (currentPage==='arcade'||currentPage==='cps') window.ArenaArcade.close();
   if (currentPage==='rooms') window.ArenaRooms.close();
+  if(/^https?:$/.test(window.location?.protocol)){
+    const route=fromLink?hash:urls[page];
+    window.history.replaceState(null,'',route||window.location.pathname+window.location.search);
+  }
   currentPage=page;
   body.dataset.page=page;
   body.classList.remove('running','paused');
@@ -115,7 +126,7 @@ function go(page) {
     else button.removeAttribute('aria-current');
   }
   const section=page==='cps'?'arcade':page;
-  for(const pane of ['practice','arcade','rooms','coach']) $(pane).hidden=pane!==section;
+  for(const pane of ['practice','arcade','rooms','coach','boards','club']) $(pane).hidden=pane!==section;
   $('arcade').setAttribute('aria-label',page==='cps'?'Clicks per second':'Arcade games');
   $('result').hidden=true;
   if(page==='practice') {
@@ -127,11 +138,17 @@ function go(page) {
     }
   }
   if(page==='coach') coach.open(savedHere?read('history',history):history);
+  if(page==='club')window.ArenaClub.open($('club'));
+  if(page==='boards'){
+    const player=fromLink&&/^#player=[0-9a-f]{24}$/.test(hash)?hash.slice(8):fromLink&&hash==='#profile'?'me':'';
+    window.ArenaBoards.open($('boards'),player);
+  }
   if(page==='rooms') window.ArenaRooms.open();
   if(section==='arcade') window.ArenaArcade.open(go,page);
   window.scrollTo(0,0);
 }
 all('.sections button').forEach(b=>b.onclick=()=>go(b.dataset.page));
+window.arenaCpsBattle=()=>{go('rooms');window.ArenaRooms.openMode?.('cps');};
 function setZen(value) {
   body.classList.toggle('zen',value);
   $('leaveZen').hidden=!value;
@@ -171,6 +188,7 @@ window.arenaAward=data=>{
   if(!(data.correct>0&&data.ms>0&&Number.isFinite(data.wpm)))return;
   const shown=[...$('xpReward').childNodes];
   const result=logScore(data);
+  window.ArenaClub?.record({game:'typing',score:data.wpm,accuracy:data.accuracy,seconds:data.ms/1000});
   $('xpReward').replaceChildren(...shown);
   return result;
 };
@@ -452,6 +470,13 @@ function showResult() {
   $('summary').textContent=key;
   $('personalBest').hidden=!record;
   const seconds=stats.ms/1000;
+  if(!drill&&!customText&&stats.correct>0){
+    const score={game:'typing',score:stats.wpm,accuracy:stats.accuracy,seconds};
+    const earned=window.ArenaClub?.record(score);
+    window.ArenaEffects?.reward($('xpReward'),earned);
+    if(seconds>=15)window.ArenaBoards?.record(score);
+    if(record)window.ArenaEffects?.celebrate();
+  }
   $('score').replaceChildren(metric('WPM',stats.wpm),metric('CPS',characterSpeed(stats)),metric('Accuracy',stats.accuracy+'%'),metric('Raw WPM',stats.raw),metric(round.code?'Lines correct':'Words correct',stats.complete),metric('Errors',stats.errors),metric('Time',(Number.isInteger(seconds)?seconds:seconds.toFixed(1))+'s'));
   $('score').children[1].title='Correct characters per second';
   $('mistakes').hidden=!round.mistakes.size;
@@ -699,14 +724,18 @@ function primeKeyboard() {
 input.addEventListener('click',primeKeyboard);
 input.addEventListener('focus',()=>{primeKeyboard();if(hasTouch()) setTimeout(()=>{if(document.activeElement===input) $('typebox').scrollIntoView({block:'center'});},280);});
 body.dataset.page='practice';
-studio.init();pets.init();coach.init();
+studio.init();window.ArenaThemes?.init();window.ArenaClub?.init();pets.init();coach.init();window.ArenaEffects?.init();
 updatePrefs();
 newTest();
-if(window.location?.hash==='#cps')go('cps');
-else if(window.ArenaRooms.shouldOpen())go('rooms');
-window.addEventListener('hashchange',()=>{
-  if(window.location?.hash==='#cps'){go('cps');return;}
-  if(currentPage==='rooms')window.ArenaRooms.loadInvite();
-  else if(window.ArenaRooms.shouldOpen())go('rooms');
-});
+function followLink(initial=false){
+  const hash=window.location?.hash||'';
+  if(window.ArenaSocial?.challenge())return go('cps',true);
+  if(/^#player=[0-9a-f]{24}$/.test(hash)||hash==='#profile')return go('boards',true);
+  const page=Object.keys(urls).find(k=>urls[k]===hash);
+  if(page&&page!=='practice')return go(page,true);
+  if(window.ArenaRooms.shouldOpen())return go('rooms',true);
+  if(!initial)go('practice');
+}
+followLink(true);
+window.addEventListener('hashchange',()=>followLink());
 })();

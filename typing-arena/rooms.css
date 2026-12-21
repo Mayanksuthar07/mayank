@@ -83,3 +83,34 @@
 #rooms .rm-help{padding:10px 12px}
 #rooms .rm-ticket + .rm-hint{margin-bottom:16px}
 @media(max-width:540px){#rooms .rm-fields{margin:12px 0}#rooms .rm-hint{font-size:.91rem;margin:10px 0 15px}}
+
+/* Private matches */
+#rooms .rm-options.rm-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));flex:none}
+#rooms .rm-modes button{gap:9px;padding:13px 10px;line-height:1.25;white-space:normal}
+#rooms .rm-modes small{margin-top:5px;font-size:.79rem}
+#rooms #rmHost{margin-top:auto}
+#rooms #rmDescription{font-size:.9rem;min-height:2.9em;text-wrap:pretty}
+#rooms #rmRace.rm-clickzone{height:auto;border-radius:17px}
+#rooms #rmTap{display:flex;width:100%;height:clamp(180px,30svh,310px);overflow:hidden;position:relative;flex-direction:column;gap:6px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transform:none;outline-offset:-5px;white-space:normal;border:1px solid var(--stroke);background:radial-gradient(ellipse at center,#70e7d61a,transparent 74%),radial-gradient(#70e7d628 1px,transparent 1.4px) 0 0 / 18px 18px,var(--surface);color:var(--ink)}
+#rooms #rmTap[aria-disabled=true]{cursor:default}
+#rooms #rmTap[aria-disabled=false]{border-color:#70e7d68c}
+#rooms #rmTap[aria-disabled=false]:active{box-shadow:inset 0 0 65px #70e7d62b}
+#rooms #rmTapCount{font:700 clamp(3rem,6vw,4.8rem)/1 Outfit,DM,sans-serif;color:#70e7d6;font-variant-numeric:tabular-nums}
+#rooms #rmTapLabel{font:500 1rem/1.5 DM,sans-serif;letter-spacing:0}
+#rooms #rmTapTime{position:absolute;top:0;left:0;width:100%;height:4px;background:linear-gradient(90deg,var(--accent),#70e7d6);transform-origin:left}
+#rooms #rmChat{margin:20px 0 0;background:var(--surface);border:1px solid var(--stroke);border-radius:15px;padding:0 17px}
+#rooms #rmChat summary{font-size:1rem;color:var(--ink);font-weight:700;cursor:pointer;padding:13px 0}
+#rooms #rmChatCount:not(:empty){font-size:.81rem;margin-left:6px;color:var(--accent);background:var(--hover);padding:3px 7px;border-radius:8px}
+#rooms #rmLog{max-height:155px;overflow-y:auto;overscroll-behavior:contain;font-size:.94rem;scrollbar-width:thin}
+#rooms #rmLog p{color:var(--ink);overflow-wrap:anywhere;padding:3px 0}
+#rooms #rmLog b{color:var(--accent);margin-right:7px}
+#rooms #rmMessageForm{display:flex;gap:8px;margin:12px 0 8px}
+#rooms #rmChatNote:not(:empty){color:var(--accent);font-size:.88rem;padding:4px 0}
+#rooms #rmChat small{display:block;font-size:.8rem;margin-bottom:14px}
+@media(max-width:500px){
+  #rooms .rm-modes button{gap:5px;padding:9px 3px;font-size:.91rem}
+  #rooms .rm-modes small{font-size:.73rem}
+  #rooms #rmChat{padding-inline:11px}
+  #rooms #rmDescription{font-size:.85rem}
+  #rooms .rm-track>div{grid-template-columns:minmax(64px,1fr) 1fr 83px}
+}

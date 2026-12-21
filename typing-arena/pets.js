@@ -36,9 +36,9 @@
   const shield = '<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path fill="currentColor" opacity=".14" d="M3 5 12 2l9 3v7c0 6-9 10-9 10s-9-4-9-10z"/><path fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.8" d="M3 5 12 2l9 3v7c0 6-9 10-9 10s-9-4-9-10z"/><path fill="currentColor" d="m12 6 1.6 3.2 3.4.5-2.5 2.5.6 3.4-3.1-1.7-3.1 1.7.6-3.4L7 9.7l3.4-.5Z"/></svg>';
   const lock = '<svg viewBox="0 0 18 18" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="8" width="12" height="8" rx="2"/><path d="M5 8V6a4 4 0 1 1 8 0v2"/></svg>';
 
-  function sprite(index) {
+  function sprite(index,face=pets[index].face) {
     return '<svg viewBox="0 0 27 24" class="ap-sprite" aria-hidden="true" shape-rendering="crispEdges">'+
-      '<g class="ap-face">'+pets[index].face+
+      '<g class="ap-face">'+face+
       '<path fill="#ff80a7" d="M4 16h3v1H4zm14 0h3v1h-3z"/>'+
       '<g fill="#241632"><g class="ap-eyes"><path class="ap-neutral" d="M6 12h2v3H6zm11 0h2v3h-2z"/>'+
       '<path class="ap-smile" d="M5 13h1v-1h2v1h1v2H8v-1H6v1H5zm11 0h1v-1h2v1h1v2h-1v-1h-2v1h-1z"/>'+
@@ -88,35 +88,39 @@
     profile.innerHTML='<i class="ap-shield">'+shield+'</i><span class="ap-label">'+current.rank+
       '<span class="ap-track"><span style="width:'+progress+'%"></span></span></span>'+
       '<span class="ap-flame" data-lit="'+(streak>0)+'">'+flame+streak+'</span>';
-    if (petNode && petNode.dataset.animal!==String(state.active)) {
-      petNode.dataset.animal=state.active;
-      petNode.innerHTML=sprite(state.active);
+    const bonus=window.ArenaClub?.pet?.();
+    const animal=bonus?.id||String(state.active);
+    if (petNode && petNode.dataset.animal!==animal) {
+      petNode.dataset.animal=animal;
+      petNode.innerHTML=sprite(state.active,bonus?.face);
     }
   }
 
   function draw() {
     const dlg=$('petDialog'), {current,next,progress,streak}=status();
-    const selected=pets[state.active], logged=state.lastDay===dayNumber();
+    const special=window.ArenaClub?.pet?.();
+    const selected=special||pets[state.active], logged=state.lastDay===dayNumber();
     const dayLabel=streak===1?' day':' days';
     const scoreText=next?(next.xp-state.xp).toLocaleString()+' XP to '+next.rank:'Highest rank reached';
     const bonus=logged?'Streak secured today':streak?'Practice today to keep your streak':'Finish a round to start a streak';
     dlg.innerHTML='<div class="dialog-title"><h2 id="ap-title">Rank &amp; pets</h2>'+
       '<button type="button" class="close" aria-label="Close rank and pets"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>'+
       '<div class="ap-summary" style="--ap-medal:'+current.medal+';--ap-pet:'+selected.color+'">'+
-      '<div class="ap-portrait" data-mood="smile">'+sprite(state.active)+'</div>'+
+      '<div class="ap-portrait" data-mood="smile">'+sprite(state.active,selected.face)+'</div>'+
       '<div class="ap-detail"><div class="ap-rank">'+shield+'<b>'+current.rank+'</b><span>'+state.xp.toLocaleString()+' XP</span></div>'+
       '<div class="ap-track"><span style="width:'+progress+'%"></span></div><div>'+scoreText+'</div></div></div>'+
       '<div class="ap-days"><span class="ap-flame" data-lit="'+(streak>0)+'">'+flame+'<b>'+streak+dayLabel+'</b></span>'+
       '<span>'+bonus+'</span><span>Best '+state.longest+'</span></div>'+
       '<div class="ap-title"><h3>Choose your pet</h3><span>'+(rankOf(state.xp)+1)+' / '+pets.length+' unlocked</span></div>'+
       '<div class="ap-pets">'+pets.map((p,i)=>{
-        const unavailable=p.xp>state.xp, active=state.active===i;
+        const unavailable=p.xp>state.xp, active=!special&&state.active===i;
         return '<button type="button" class="ap-pick" data-pet="'+i+'" aria-pressed="'+active+'"'+
           (unavailable?' disabled':'')+' aria-label="'+p.name+', '+p.rank+(unavailable?', unlocks at '+p.xp+' XP':'')+'">'+
           '<span class="ap-picture">'+sprite(i)+'</span><b>'+p.name+'</b><span>'+p.rank+'</span>'+
           '<span class="ap-state">'+(unavailable?lock+p.xp.toLocaleString():active?'Active':'Select')+'</span></button>';
       }).join('')+'</div>'+
-      '<p class="ap-next">'+(next?next.name+' unlocks at '+next.xp.toLocaleString()+' XP.':'All pets unlocked. You can still earn XP and extend your streak.')+'</p>'+
+      (special?'<p class="ap-next">'+special.name+' is active. Select an unlocked pet above to switch back.</p>':'')+
+      '<p class="ap-next">'+(next?next.name+' unlocks at '+next.xp.toLocaleString()+' XP.':'All rank pets unlocked. You can still earn XP and extend your streak.')+'</p>'+
       '<details><summary>How to earn XP</summary><p>Every 5 correct characters in a round earn 1 XP. Type at least 15 correct characters with 95% accuracy for 5 extra XP.</p>'+
       '<p>For streaks and daily rewards, finish with at least 15 correct characters and 70% accuracy. Your first qualifying round each day earns 10 bonus XP, plus 2 XP per consecutive day up to 22 XP.</p>'+
       '<p>Earn 15 extra XP for your first qualifying Daily Challenge each day. Rewards reset at local midnight.</p></details>'+
@@ -126,6 +130,7 @@
       load();
       const chosen=Number(btn.dataset.pet);
       if (!pets[chosen] || state.xp<pets[chosen].xp) return;
+      if(special)window.ArenaClub.usePet('');
       state.active=chosen;
       store();
       header();
@@ -208,7 +213,8 @@
         if (reasons.length) reward.append(document.createTextNode(reasons.join(' · ')));
       }
     }
-    return {xp,total:state.xp,rank:pets[level].rank,streak:status().streak,pet:pets[state.active].name};
+    return {xp,total:state.xp,rank:pets[level].rank,streak:status().streak,pet:window.ArenaClub?.pet?.()?.name||pets[state.active].name};
   }
-  window.ArenaPets={init,react,reset,award};
+  function refresh(){if(initialized){header();if($('petDialog').open)draw();}}
+  window.ArenaPets={init,react,reset,award,refresh,preview:face=>sprite(0,face)};
 })();

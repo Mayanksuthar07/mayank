@@ -1,0 +1,87 @@
+/* Illustrated choices share the studio's existing theme selector. */
+#arena-themes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:9px}
+#arena-themes button{
+  position:relative;display:grid;grid-template-rows:34px auto;align-items:stretch;justify-content:stretch;
+  line-height:1.3;gap:4px;overflow:hidden;height:auto;padding:0 0 5px;background:var(--deep);
+  color:var(--studio-light);border:1px solid var(--stroke);font-size:.77rem;border-radius:9px;
+  transition:border-color .18s,background-color .18s
+}
+#arena-themes button:hover{border-color:var(--sw-accent)}
+#arena-themes button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:var(--studio-select)}
+#arena-themes button[aria-pressed=true]::after{
+  content:'✓';position:absolute;right:4px;top:3px;width:17px;height:17px;
+  line-height:17px;color:#101623;font-size:12px;font-weight:bold;background:var(--accent);
+  box-shadow:0 1px 6px #08101f80;border-radius:50%
+}
+#arena-themes .ath-preview{
+  display:block;width:100%;overflow:hidden;
+  background:linear-gradient(var(--sw-deep),var(--sw-hue))
+}
+#arena-themes .ath-preview svg{display:block;width:100%;height:100%;transition:transform .3s}
+#arena-themes button:hover svg{transform:scale(1.06)}
+#arena-themes [data-scene-key=lake] .ath-preview{background:url(lake.webp) center bottom / cover}
+#arena-themes+.studio-swatches{grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
+#arena-themes+.studio-swatches button{height:27px}
+#studio-accent:disabled{opacity:.75;cursor:default}
+
+body:is([data-theme=cyberpunk],[data-theme=galaxy],[data-theme=samurai],[data-theme=rainy-night],[data-theme=retro]){
+  --text:color-mix(in srgb,var(--accent) 15%,#a2a9ba);
+  --mute:color-mix(in srgb,var(--accent) 15%,#b9bed0);
+  --at-glow:color-mix(in srgb,var(--horizon) 32%,transparent)
+}
+body[data-theme].contrast{--text:var(--studio-light);--mute:var(--studio-pale)}
+body[data-studio][data-theme=galaxy] #sky{
+  background:radial-gradient(ellipse 54% 43% at -4% 12%,#385ad331,transparent),
+    radial-gradient(ellipse 56% 45% at 103% 72%,#7046e43b,transparent),
+    linear-gradient(var(--deep) 30%,#101331 66%,var(--horizon))
+}
+body[data-studio][data-theme=cyberpunk] #sky{
+  background:radial-gradient(ellipse 55% 32% at 1% 96%,#00d9ff3d,transparent),
+    radial-gradient(ellipse 49% 31% at 86% 100%,#fb368c48,transparent),
+    linear-gradient(var(--deep) 52%,#141431 76%,var(--horizon))
+}
+body[data-studio][data-theme=samurai] #sky{
+  background:radial-gradient(ellipse 71% 26% at 50% 97%,#db583453,transparent),
+    linear-gradient(var(--deep) 52%,#24131e 74%,var(--horizon))
+}
+body[data-studio][data-theme=rainy-night] #sky{
+  background:radial-gradient(ellipse 85% 25% at 49% 84%,#17677f5c,transparent),
+    linear-gradient(var(--deep) 14%,#081a2e 67%,var(--horizon))
+}
+body[data-theme=rainy-night] #stars{display:none}
+body[data-studio][data-theme=retro] #sky{
+  background:radial-gradient(ellipse 54% 44% at 54% 112%,#ee45664d,transparent),
+    linear-gradient(var(--deep) 55%,#271142 75%,var(--horizon))
+}
+body[data-theme=retro] h1 b{color:#ff9bc8;text-shadow:1px 2px #89449c,2px 3px #164770}
+body[data-theme=cyberpunk] h1 b{text-shadow:0 0 16px #60e7f55e}
+body[data-theme=rainy-night] #studio-scenery .ath-shower{opacity:.45}
+body[data-theme] #studio-scenery:has(svg [id^=ath-]){
+  width:max(100%,710px);mask-image:linear-gradient(transparent,#000 22%);
+  -webkit-mask-image:linear-gradient(transparent,#000 22%)
+}
+body[data-theme] #studio-scenery>svg{overflow:hidden}
+body[data-theme].no-scene #sky{opacity:0}
+body[data-theme].contrast #studio-scenery{opacity:.6}
+@media(prefers-reduced-motion:no-preference){
+  #studio-scenery .ath-signal{animation:ath-pulse 4s ease-in-out alternate infinite}
+  #studio-scenery .ath-train{animation:ath-transit 18s linear infinite}
+  #studio-scenery .ath-drift{animation:ath-orbit 12s ease-in-out infinite alternate}
+  #studio-scenery .ath-petals{animation:ath-sway 10s linear infinite}
+  #studio-scenery .ath-shower{animation:ath-rain .72s linear infinite}
+  #studio-scenery .ath-road{animation:ath-line 4.5s ease-in infinite}
+  body:is(.running,.paused,.no-scene,.studio-idle,.contrast) #studio-scenery *{animation-play-state:paused}
+}
+@keyframes ath-pulse{from{opacity:.26}to{opacity:1}}
+@keyframes ath-transit{from{transform:translateX(-450px)}to{transform:translateX(1100px)}}
+@keyframes ath-orbit{from{transform:translate(0,4px)}to{transform:translate(12px,-8px)}}
+@keyframes ath-sway{0%{transform:translate(-44px,-64px);opacity:0}20%,80%{opacity:.8}100%{transform:translate(88px,92px);opacity:0}}
+@keyframes ath-rain{to{transform:translateY(83px)}}
+@keyframes ath-line{0%{opacity:0}55%{opacity:.75}100%{transform:translateY(69px);opacity:0}}
+@media(max-width:405px){
+  #arena-themes+.studio-swatches{grid-template-columns:repeat(5,minmax(0,1fr))}
+  #arena-themes button{font-size:.71rem}
+}
+@media(max-height:530px){
+  body[data-theme] #studio-scenery:has(svg [id^=ath-]){width:100%;opacity:.32}
+}

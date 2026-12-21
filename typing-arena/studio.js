@@ -13,7 +13,8 @@
     tide:['High tide','#061729','#165476','#75dcff'],
     dunes:['Sunset dunes','#21161a','#9e463d','#ffbc80'],
     winter:['First snow','#10192b','#4f668d','#c0e3ff'],
-    ember:['Ember','#1b1115','#782726','#ff996c']
+    ember:['Ember','#1b1115','#782726','#ff996c'],
+    ...window.ArenaThemes?.palettes
   };
   const fonts={
     jet:['JetBrains Mono','Jet,monospace'],
@@ -47,6 +48,8 @@
   }
 
   function scenery(theme) {
+    const illustration=window.ArenaThemes?.scenery(theme);
+    if(illustration)return illustration;
     let seed=442;
     const rand=n=>Math.floor((seed=seed*16807%2147483647)/2147483647*n);
     const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
@@ -146,9 +149,12 @@
     el('studio-reset').disabled=!options.accent;
     el('studio-theme').value=options.theme;
     document.querySelectorAll('[data-studio-pick]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.studioPick===options.theme)));
+    window.ArenaThemes?.sync(options.theme);
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content',deep);
   }
-  function choose(theme){
+  function choose(theme,fromUser=true){
+    if(!Object.hasOwn(palettes,theme))return;
+    if(fromUser)window.ArenaClub?.useTheme?.('');
     options.theme=theme;
     options.accent='';
     palette();
@@ -301,7 +307,7 @@
     shell.append(base,root);
     const sceneLabel=base.querySelector('label[for=scene]');
     if(sceneLabel) sceneLabel.textContent='Background scenery';
-    const swatches=Object.entries(palettes).map(([k,[name,deep,hue,accent]])=>
+    const swatches=Object.entries(palettes).filter(([key])=>!window.ArenaThemes?.extra.includes(key)).map(([k,[name,deep,hue,accent]])=>
       '<button type="button" aria-label="'+name+'" title="'+name+'" data-studio-pick="'+k+'" style="--sw-deep:'+deep+';--sw-hue:'+hue+';--sw-accent:'+accent+'"></button>').join('');
     root.innerHTML='<h3>Look &amp; sound</h3>'+select('theme','Theme',palettes)+
       '<div class="studio-swatches" role="group" aria-label="Theme presets">'+swatches+'</div>'+
@@ -353,5 +359,5 @@
     weather();
     typeface();
   }
-  window.ArenaStudio={init,play,stopMusic};
+  window.ArenaStudio={init,play,stopMusic,choose};
 })();
