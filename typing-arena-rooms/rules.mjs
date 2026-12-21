@@ -1,4 +1,7 @@
 const DURATION=20000, COUNTDOWN=5200, GRACE=2300, NEXT=4800;
+const TAP_DURATION=10000, CUP_ROUNDS=3;
+const roundLength=mode=>mode==='cps'?TAP_DURATION:DURATION;
+const roomModes=['duel','royale','cps','cup'];
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const pool=('sunrise music apple quiet spring wave drive tap open rain through leaf garden play water mirror arrow west sky weather gold cat lake stars island boat night bright tree table color maple town line smile track clock far time quick run fox red small road path moon calm glass beam evening cloud wind morning forest tower coffee learn train paint move river blue bird black light shine petal garden enjoy look cool school team clap story dream grass game food shape always glow share repeat new write speed type build word read fire soft easy world piano city notes silver mountain beach train ticket home friend paper sound').split(' ');
 function random(n,chars=alphabet) {
@@ -24,17 +27,39 @@ function cleanName(value){
   return name;
 }
 const rank=(a,b)=>b.correct-a.correct || a.errors-b.errors || a.stamp-b.stamp || a.slot-b.slot;
-function score(p,elapsed=DURATION){
+function score(p,elapsed=DURATION,mode){
+  if(mode==='cps')return {slot:p.slot,name:p.name,correct:p.correct,errors:0,
+    cps:Number((p.correct*1000/Math.max(1000,elapsed)).toFixed(2))};
   return {slot:p.slot,name:p.name,correct:p.correct,errors:p.errors,
     wpm:Math.round(p.correct*12000/Math.max(1000,elapsed)),
     accuracy:Math.round(100*p.correct/Math.max(1,p.correct+p.errors))};
+}
+function totals(r){
+  return r.players.map(p=>{
+    const row={slot:p.slot,name:p.name,correct:0,errors:0};
+    for(const round of r.history){
+      const result=round.rows.find(x=>x.slot===p.slot);
+      if(result){row.correct+=result.correct;row.errors+=result.errors;}
+    }
+    return row;
+  }).sort((a,b)=>b.correct-a.correct||a.errors-b.errors||a.slot-b.slot);
+}
+function chat(r,p,message,now){
+  check(typeof message==='string','Write a message.');
+  const text=message.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/gu,' ').trim();
+  check(text.length>0&&text.length<=160,'Use 1–160 characters.');
+  const feed=r.messages||=[];
+  const last=feed.findLast(m=>m.slot===p.slot);
+  check(!last||now-last.time>=800,'Give others a moment to reply.');
+  feed.push({id:(feed.at(-1)?.id||0)+1,time:now,name:p.name,slot:p.slot,text});
+  if(feed.length>20)feed.shift();
 }
 function begin(r,now){
   r.phase='race';
   r.round++;
   r.start=now+COUNTDOWN;
-  r.end=r.start+DURATION;
-  r.text=makeText();
+  r.end=r.start+roundLength(r.mode);
+  r.text=r.mode==='cps'?'':makeText();
   for(const p of r.players){
     p.correct=0;p.errors=0;p.stamp=r.start;
   }
@@ -59,20 +84,28 @@ class RoomHub {
     const racers=r.players.filter(p=>!p.out);
     if(r.phase==='race' && now>=r.end+GRACE) {
       const ordered=racers.sort(rank);
-      const rows=ordered.map(p=>score(p));
+      const cps=r.mode==='cps',cup=r.mode==='cup';
+      const rows=ordered.map(p=>score(p,roundLength(r.mode),r.mode));
       const top=ordered[0];
-      const dropped=ordered.length>1?ordered.at(-1):null;
-      const draw=!top?.correct || (ordered.length===2 && top.correct===dropped.correct && top.errors===dropped.errors && top.stamp===dropped.stamp);
+      const dropped=!cps&&!cup&&ordered.length>1?ordered.at(-1):null;
+      const draw=!top?.correct || (cps ? top.correct===ordered[1]?.correct :
+        ordered.length===2 && top.correct===ordered[1].correct && top.errors===ordered[1].errors && top.stamp===ordered[1].stamp);
       if(dropped && !draw) dropped.out=true;
       r.history.push({round:r.round,rows,dropped:draw?null:dropped?.slot});
       for(const s of rows) {
         if(!s.correct) continue;
-        this.records.push({name:s.name,wpm:s.wpm,accuracy:s.accuracy,mode:r.mode});
+        this.records.push(cps?{name:s.name,cps:s.cps,correct:s.correct,mode:r.mode}:
+          {name:s.name,wpm:s.wpm,accuracy:s.accuracy,mode:r.mode});
       }
-      this.records.sort((a,b)=>b.wpm-a.wpm||b.accuracy-a.accuracy);
-      this.records=this.records.filter((s,i,arr)=>arr.findIndex(x=>x.name.toLowerCase()===s.name.toLowerCase())===i).slice(0,10);
+      const sameBoard=x=>(x.mode==='cps')===cps;
+      const board=this.records.filter(sameBoard).sort((a,b)=>cps?b.cps-a.cps:b.wpm-a.wpm||b.accuracy-a.accuracy);
+      this.records=this.records.filter(x=>!sameBoard(x)).concat(board.filter((s,i,arr)=>arr.findIndex(x=>x.name.toLowerCase()===s.name.toLowerCase())===i).slice(0,10));
       r.text='';
-      if(draw || ordered.length<=2){
+      if(cup && r.round===CUP_ROUNDS){
+        const [one,two]=totals(r);
+        r.phase='finished';
+        r.winner=!one?.correct||(one.correct===two?.correct&&one.errors===two.errors)?null:one.slot;
+      }else if(!cup&&(cps||draw||ordered.length<=2)){
         r.phase='finished';r.winner=draw?null:top.slot;
       }else{
         r.phase='break';r.next=now+NEXT;
@@ -87,12 +120,12 @@ class RoomHub {
     check(a && typeof a==='object' && !Array.isArray(a),'Missing room request.');
     if(now>=this.nextGC) this.sweep(now);
     if(a.action==='hello') return {service:'typing-arena-2',records:this.records};
-    check(['create','join','poll','start','leave','reset'].includes(a.action),'Unknown request.');
+    check(['create','join','poll','start','leave','reset','chat'].includes(a.action),'Unknown request.');
     check(typeof a.token==='string' && /^[a-f0-9]{32}$/.test(a.token),'Open a new room.');
     let code=String(a.code||'').toUpperCase();
     if(a.action==='create'){
       check(this.rooms.size<250,'The server is full. Try again later.',503);
-      check(['duel','royale'].includes(a.mode),'Choose a race mode.');
+      check(roomModes.includes(a.mode),'Choose a race mode.');
       cleanName(a.name);
       do {code=random(6);} while(this.rooms.has(code));
       this.rooms.set(code,{code,mode:a.mode,phase:'lobby',round:0,players:[],counter:0,history:[],match:1,updated:now});
@@ -118,10 +151,11 @@ class RoomHub {
       return {left:true};
     }
     const host=r.players[0];
+    if(a.action==='chat')chat(r,p,a.message,now);
     if(a.action==='start'){
       check(p===host,'Only the host can start the race.',403);
       check(r.phase==='lobby','The match has started.');
-      check(r.players.length>=(r.mode==='duel'?2:3),'Waiting for more players.');
+      check(r.players.length>=(r.mode==='royale'?3:2),'Waiting for more players.');
       begin(r,now);
     }
     if(a.action==='reset'){
@@ -133,18 +167,21 @@ class RoomHub {
     }
     if(a.action==='poll' && !p.out && r.phase==='race' && now>=r.start && a.match===r.match && a.round===r.round){
       const {correct,errors}=a;
-      const maxChars=Math.ceil(Math.min(DURATION,now-r.start)*0.032)+8;
-      check(Number.isSafeInteger(correct) && correct>=0 && correct<=Math.min(maxChars,r.text.length) &&
-        Number.isSafeInteger(errors) && errors>=0 && errors<=2000,'Invalid progress.');
+      const taps=r.mode==='cps';
+      const maxCount=Math.ceil(Math.min(roundLength(r.mode),now-r.start)*(taps?0.045:0.032))+8;
+      check(Number.isSafeInteger(correct) && correct>=0 && correct<=(taps?maxCount:Math.min(maxCount,r.text.length)) &&
+        Number.isSafeInteger(errors) && errors>=0 && errors<=(taps?0:2000),'Invalid progress.');
       if(correct>p.correct) {p.correct=correct;p.stamp=now;}
       p.errors=Math.max(p.errors,errors);
     }
-    const ms=r.phase==='race'?now-r.start:DURATION;
+    const duration=roundLength(r.mode);
+    const ms=r.phase==='race'?Math.min(duration,now-r.start):duration;
     return {code,serverTime:now,mode:r.mode,phase:r.phase,host:host.slot,you:p.slot,match:r.match,round:r.round,
       text:r.text||'',start:r.start,end:r.end,next:r.next,history:r.history,winner:r.winner,forfeit:r.forfeit,
-      players:r.players.map(x=>({...score(x,ms),out:x.out})),records:this.records,
+      players:r.players.map(x=>({...score(x,ms,r.mode),out:x.out})),records:this.records.filter(x=>(x.mode==='cps')===(r.mode==='cps')),
+      messages:r.messages||[],totals:r.mode==='cup'?totals(r):[],
       previous:(r.previous||[]).filter(result=>result.rows.some(row=>row.slot===p.slot))};
   }
 }
 
-export {RoomHub,cleanName,random,check,GRACE,NEXT,COUNTDOWN,DURATION};
+export {RoomHub,cleanName,random,check,GRACE,NEXT,COUNTDOWN,DURATION,TAP_DURATION,CUP_ROUNDS};

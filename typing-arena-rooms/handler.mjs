@@ -20,7 +20,7 @@ async function play(s,a,clock){
   let now=clock();
   check(a&&typeof a==='object'&&!Array.isArray(a),'Expected a room request.');
   if(a.action==='hello')return {service:'arena-room-v3'};
-  check(['create','join','poll','start','reset','leave'].includes(a.action),'Unknown request.');
+  check(['create','join','poll','start','reset','leave','chat'].includes(a.action),'Unknown request.');
   check(typeof a.token==='string'&&/^[a-f0-9]{32}$/.test(a.token),'Please rejoin the room.');
   const id=playerId(a.token);
   const hub=new RoomHub();
@@ -39,6 +39,9 @@ async function play(s,a,clock){
   const entry=await s.getWithMetadata(key,opts);
   check(entry&&entry.data.expires>now&&!entry.data.closed,missing,404);
   const m=entry.data, r=m.board;
+  if(a.action==='join'&&(r.mode==='cps'||r.mode==='cup')){
+    check(a.client>=4,'Refresh Typing Arena or open the latest invite link to play this mode.');
+  }
   const n=r.mode==='duel'?2:8;
   const owned=m.owner===id;
   const seats=await Promise.all(Array.from({length:n},(_,i)=>s.getWithMetadata(seatKey(m,i),opts)));
@@ -78,8 +81,13 @@ async function play(s,a,clock){
   const player=r.players.find(x=>x.token===id);
   // Rounds and rematches are whole snapshots. Competing transitions may publish
   // once per version. A stale caller refreshes on its next ordinary poll.
-  if(prior!==r.phase||oldRan!==r.round){
-    const next={...m,...snapshot(r,hub.records),past:r.phase==='lobby'?m.roster:m.past,roster:r.players.map(x=>x.token),out:r.players.filter(x=>x.out).map(x=>x.token)};
+  if(prior!==r.phase||oldRan!==r.round||a.action==='chat'){
+    const next={...m,...snapshot(r,hub.records)};
+    if(prior!==r.phase||oldRan!==r.round){
+      next.past=r.phase==='lobby'?m.roster:m.past;
+      next.roster=r.players.map(x=>x.token);
+      next.out=r.players.filter(x=>x.out).map(x=>x.token);
+    }
     const updated=await s.setJSON(key,next,{onlyIfMatch:entry.etag});
     if(!updated.modified)failBusy();
   }else if(a.action==='poll'&&(

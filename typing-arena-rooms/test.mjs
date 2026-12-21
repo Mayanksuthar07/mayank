@@ -68,3 +68,29 @@ test('Concurrent joiners, elimination, rematch and expiration',async()=>{
   await go(0,'reset');await go(0,'start');f.advance(60*60*1000);
   await go(1,'poll',{},404);await clean(f.store,f.now());assert.equal(f.store.items.size,0);
 });
+
+test('Private clicks, lobby chat and three-round cup',async()=>{
+  for(const mode of ['cps','cup']){
+    const f=setup(),go=f.service;
+    await go(0,'create',{mode,client:4});
+    await go(1,'join',{client:4});
+    await go(1,'chat',{message:'Good luck!'});
+    assert.equal((await go(0,'poll')).messages[0].text,'Good luck!');
+    await go(0,'start');
+    const rounds=mode==='cps'?1:3;
+    for(let round=1;round<=rounds;round++){
+      f.advance(11000);
+      await go(0,'poll',{round,correct:36});
+      await go(1,'poll',{round,correct:40});
+      f.advance(mode==='cps'?8000:18000);
+      const result=await go(0,'poll');
+      if(round<rounds){
+        assert.equal(result.phase,'break');f.advance(5100);await go(0,'poll');
+      }else{
+        assert.equal(result.phase,'finished');assert.equal(result.winner,2);
+        if(mode==='cps')assert.equal(result.history[0].rows[0].cps,4);
+        else assert.equal(result.totals[0].correct,120);
+      }
+    }
+  }
+});

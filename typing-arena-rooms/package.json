@@ -1,1 +1,1 @@
-{"name":"typing-arena-rooms","private":true,"type":"module","version":"1.0.0","engines":{"node":">=22"},"dependencies":{"@netlify/blobs":"11.1.15"},"scripts":{"test":"node --test test.mjs"}}
+{"name":"typing-arena-rooms","private":true,"type":"module","version":"1.0.0","engines":{"node":">=22"},"dependencies":{"@netlify/blobs":"11.1.15"},"scripts":{"test":"node --test test.mjs boards.test.mjs"}}
